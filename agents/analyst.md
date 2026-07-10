@@ -1,5 +1,5 @@
 ---
-name: analyst
+name: sdd-analyst
 description: >
   Clean-context multi-perspective reviewer of an SDD feature's candidate approaches. Use during
   specify's ideation pass (hard depth) to pressure-test the three strategic approaches from three

@@ -19,8 +19,11 @@ A skill lives in `skills/<name>/` and is the **source of truth** for its stage.
 
 ## Subagents
 
-Engine subagents live in `agents/*.md` with `name` / `description` / `model: inherit`
-frontmatter and a system prompt that instructs them to read upstream artifacts directly.
+Engine subagents live in `agents/*.md` with `name` / `description` / a role-based `model` alias
+frontmatter (`haiku` for scan, `sonnet` for execution/research, `opus` for judgment) and a system
+prompt that instructs them to read upstream artifacts directly. Keep the aliases aligned with
+[`skills/_shared/agent-roster.md`](./skills/_shared/agent-roster.md); non-Claude hosts map those
+roles to their own model settings.
 
 ## Before you open a PR
 
@@ -51,7 +54,7 @@ a fixed number.)
       detect what the repo uses, or name it «whatever your repo already uses».
 - [ ] **Every skill ends with the handoff block** ([`skills/_shared/handoff.md`](./skills/_shared/handoff.md))
       as its final step.
-- [ ] **Invocation form is `/sdd:<name>`** — the namespaced form, never the hyphenated `/sdd-<name>`.
+- [ ] **Invocation form is `/sdd-<name>`** — the namespaced form, never the hyphenated `/sdd-<name>`.
 - [ ] **Relative links resolve.** A `[text](./path.md)` target is a real file. The one exception is a
       template-runtime path (`../spec.md`, `../sad.md`, `../contracts/…`, …) that resolves only inside
       a generated `docs/features/<slug>/` folder — those are allowlisted in the validator.

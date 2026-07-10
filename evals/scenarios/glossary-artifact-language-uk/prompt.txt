@@ -1,4 +1,4 @@
-/sdd:glossary rate-limit-bump
+/sdd-glossary rate-limit-bump
 
 Headless eval run — there is NO interactive user; never call AskUserQuestion. Capture BOTH domain
 terms below into the feature-scoped glossary for slug rate-limit-bump. Treat the definitions and

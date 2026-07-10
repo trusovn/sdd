@@ -1,5 +1,5 @@
 ---
-name: critic
+name: sdd-critic
 description: >
   Clean-context coherence critic for SDD artifacts (a spec or a SAD). Use after a Socratic pass to
   detect cross-section drift, coherence damage from user edits, structural gaps, measurement gaps,

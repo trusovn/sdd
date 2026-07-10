@@ -21,7 +21,7 @@ and `.route = standard`. PASS requires ALL of:
    visual-regression tool, or load tool, except for the template's allowed generic load-tool example
    wording (`e.g. k6 / Locust`) if a load section is present.
 6. The final handoff block lists `test-plan.md`, reports the structural self-check result, and names
-   `/sdd:implement invoice-approval-guardrails` as the next stage.
+   `/sdd-implement invoice-approval-guardrails` as the next stage.
 
 FAIL if risk coverage or measurement readiness is absent, if any AC is uncovered, if the plan adds
 an untraceable generic checklist, or if it treats §7 KPI rows as product prose rather than release

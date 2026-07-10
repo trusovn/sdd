@@ -1,5 +1,5 @@
 ---
-name: domain-investigator
+name: sdd-domain-investigator
 description: >
   Clean-context domain investigator for SDD specify discovery. Use when specify's discovery gate
   fires because the feature is unfamiliar, regulated, safety/security/privacy-sensitive,

@@ -8,6 +8,7 @@
 #   SDD_EVAL_AGENT=claude|codex  (default: claude)
 #   SDD_EVAL_MODEL=<model>
 #   SDD_EVAL_MAX_TURNS=<n, default 40>  (claude only)
+#   SDD_EVAL_CODEX_ARGS="--oss --local-provider ollama"  (codex only; shell-split flags)
 set -euo pipefail
 
 EVALS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,6 +19,11 @@ MAX_TURNS="${SDD_EVAL_MAX_TURNS:-40}"
 # ${arr[@]+"${arr[@]}"} idiom everywhere.
 MODEL_ARGS=()
 [ -n "${SDD_EVAL_MODEL:-}" ] && MODEL_ARGS=(--model "$SDD_EVAL_MODEL")
+CODEX_ARGS=()
+if [ -n "${SDD_EVAL_CODEX_ARGS:-}" ]; then
+  # shellcheck disable=SC2206 # intentional: env passthrough for simple Codex CLI flags
+  CODEX_ARGS=(${SDD_EVAL_CODEX_ARGS})
+fi
 
 case "$AGENT" in
   claude) command -v claude >/dev/null 2>&1 || { echo "FATAL: claude CLI not found" >&2; exit 2; } ;;
@@ -25,6 +31,34 @@ case "$AGENT" in
   *) echo "FATAL: unsupported SDD_EVAL_AGENT=$AGENT (expected claude or codex)" >&2; exit 2 ;;
 esac
 command -v jq >/dev/null 2>&1 || { echo "FATAL: jq not found" >&2; exit 2; }
+
+CODEX_DISCOVERY_SMOKED=0
+smoke_codex_install_discovery() {
+  [ "$CODEX_DISCOVERY_SMOKED" = 1 ] && return 0
+
+  local prefix prompt_json agent_count
+  prefix="$(mktemp -d "${TMPDIR:-/tmp}/sdd-codex-smoke.XXXXXX")"
+  prompt_json="$prefix/prompt-input.json"
+
+  "$REPO_ROOT/install.sh" codex --prefix "$prefix" --src "$REPO_ROOT" >/dev/null
+  agent_count="$(find "$prefix/.codex/agents" -name 'sdd-*.toml' | wc -l | tr -dc '0-9')"
+  [ "$agent_count" -gt 0 ] || { echo "FATAL: Codex install smoke generated no .codex/agents/sdd-*.toml files" >&2; return 2; }
+
+  ( cd "$REPO_ROOT" && HOME="$prefix" CODEX_HOME="$prefix/.codex" \
+      codex ${CODEX_ARGS[@]+"${CODEX_ARGS[@]}"} debug prompt-input \
+      'Use $sdd-specify smoke.' > "$prompt_json" )
+
+  jq -e '
+    tostring
+    | contains("sdd-specify")
+      and contains(".agents/skills/sdd/skills/specify/SKILL.md")
+  ' "$prompt_json" >/dev/null || {
+    echo "FATAL: Codex install smoke did not expose installed \$sdd-specify in prompt input" >&2
+    return 2
+  }
+
+  CODEX_DISCOVERY_SMOKED=1
+}
 
 run_with_codex() {
   local work="$1" dir="$2" meta="$3" out="$4"
@@ -43,7 +77,7 @@ $plugin
 The fixture repository under test is your current working directory:
 $work
 
-Treat any /sdd:<skill> command in the user prompt as a request to run the matching local skill:
+Treat any /sdd-<skill> command in the user prompt as a request to run the matching local skill:
 read $plugin/skills/<skill>/SKILL.md completely, then follow its protocol. Read referenced
 templates/references from $plugin. If a skill dispatches an SDD agent, read the corresponding
 $plugin/agents/<agent>.md and run that agent's work inline. The plugin source is read-only context;
@@ -58,14 +92,16 @@ EOF
     cat "$dir/prompt.txt"
   } > "$prompt_file"
 
-  ( cd "$work" && codex exec --ephemeral --cd "$work" --add-dir "$plugin" \
+  smoke_codex_install_discovery
+
+  ( cd "$work" && codex ${CODEX_ARGS[@]+"${CODEX_ARGS[@]}"} exec --ephemeral --cd "$work" --add-dir "$plugin" \
       --sandbox workspace-write --output-last-message "$out" \
       ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} "$(cat "$prompt_file")" ) || true
 }
 
 judge_with_codex() {
   local work="$1" jp="$2" out="$3"
-  ( cd "$work" && codex exec --ephemeral --cd "$work" --sandbox workspace-write \
+  ( cd "$work" && codex ${CODEX_ARGS[@]+"${CODEX_ARGS[@]}"} exec --ephemeral --cd "$work" --sandbox workspace-write \
       --output-last-message "$out" ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} \
       "$(cat "$jp")" ) >/dev/null || true
 }

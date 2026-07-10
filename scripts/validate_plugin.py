@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+MAX_SKILL_DESCRIPTION_CHARS = 280
 
 errors: list[str] = []
 checks = 0
@@ -62,6 +63,32 @@ def read_frontmatter(path: Path) -> dict[str, str]:
         if m:
             fm[m.group(1)] = m.group(2).strip()
     return fm
+
+
+def frontmatter_description(path: Path) -> str:
+    """Return the rendered description text from scalar or folded frontmatter."""
+    text = path.read_text()
+    if not text.startswith("---"):
+        return ""
+    end = text.find("\n---", 3)
+    if end == -1:
+        return ""
+    block = text[3:end]
+    lines = block.splitlines()
+    for idx, line in enumerate(lines):
+        m = re.match(r"^description:\s*(.*)$", line)
+        if not m:
+            continue
+        value = m.group(1).strip()
+        if value in {">", "|"}:
+            body: list[str] = []
+            for follow in lines[idx + 1:]:
+                if re.match(r"^[A-Za-z_][\w-]*:", follow):
+                    break
+                body.append(follow.strip())
+            return " ".join(part for part in body if part)
+        return value.strip("\"'")
+    return ""
 
 
 def main() -> int:
@@ -159,7 +186,7 @@ def main() -> int:
 
     VALID_MODELS = {"haiku", "sonnet", "opus", "fable", "inherit"}
     VALID_EFFORTS = {"low", "medium", "high", "xhigh", "max"}
-    agent_names = {p.stem for p in (ROOT / "agents").glob("*.md")}
+    agent_names = {f"sdd-{p.stem}" for p in (ROOT / "agents").glob("*.md")}
 
     def parse_list(v: str) -> list[str]:
         v = v.strip()
@@ -198,12 +225,17 @@ def main() -> int:
             check(False, "", "skills/_shared must not contain SKILL.md (it would register as a skill)")
             continue
         fm = read_frontmatter(skill_md)
-        check(fm.get("name") == base,
+        expected_name = f"sdd-{base}"
+        check(fm.get("name") == expected_name,
               f"skill '{base}' has matching name frontmatter",
-              f"skill '{base}': frontmatter name is {fm.get('name')!r}, expected {base!r}")
-        check(len(fm.get("description", "")) >= 30 or "description" in _block_keys(skill_md),
-              f"skill '{base}' has a description",
-              f"skill '{base}' has no/short description")
+              f"skill '{base}': frontmatter name is {fm.get('name')!r}, expected {expected_name!r}")
+        desc = frontmatter_description(skill_md)
+        check(len(desc) >= 30,
+              f"skill '{base}' has a description ({len(desc)} chars)",
+              f"skill '{base}' has no/short description ({len(desc)} chars)")
+        check(len(desc) <= MAX_SKILL_DESCRIPTION_CHARS,
+              f"skill '{base}' description is concise ({len(desc)}/{MAX_SKILL_DESCRIPTION_CHARS} chars)",
+              f"skill '{base}' description is too long ({len(desc)}/{MAX_SKILL_DESCRIPTION_CHARS} chars)")
         check_profile(f"skill '{base}'", fm, require=True, require_agents=True)
     check((skills_dir / "_shared").is_dir() and not (skills_dir / "_shared" / "SKILL.md").exists(),
           "_shared is reference-only (no SKILL.md)",
@@ -213,7 +245,10 @@ def main() -> int:
     print("== agents ==")
     for agent_md in sorted((ROOT / "agents").glob("*.md")):
         fm = read_frontmatter(agent_md)
-        check(bool(fm.get("name")), f"agent '{agent_md.stem}' has a name", f"agent '{agent_md.name}' has no name frontmatter")
+        expected_name = f"sdd-{agent_md.stem}"
+        check(fm.get("name") == expected_name,
+              f"agent '{agent_md.stem}' has canonical name frontmatter",
+              f"agent '{agent_md.name}' frontmatter name is {fm.get('name')!r}, expected {expected_name!r}")
         check("description" in _block_keys(agent_md), f"agent '{agent_md.stem}' has a description", f"agent '{agent_md.name}' has no description")
         check_profile(f"agent '{agent_md.stem}'", fm, require=True)
 
@@ -271,23 +306,21 @@ def main() -> int:
           "broken relative links (real *.md/dir target missing, not template-runtime):\n        "
           + "\n        ".join(broken))
 
-    # --- invocation form: the namespaced /sdd:<name>, never the hyphenated /sdd-<name> ---
-    # The plugin ships skills (no commands/ dir), so Claude Code invokes them /sdd:<name>. The only
-    # legit /sdd- in the tree is the proof-run branch ref proof/sdd-notification-preferences and the
-    # `sdd-dashboard` MCP server / `~/.claude/sdd-dashboard/` state dir (a server name, not an
-    # invocation). We scan docs + the manifests (the v1.8.4 sweep missed plugin.json's description —
-    # that gap stays closed).
+    # --- invocation form: the universal sdd-<name> form, never the old colon namespace ---
+    # The plugin ships source skills with `name: sdd-<name>`, so every host presents the same
+    # hyphenated name. We scan docs + the manifests (the v1.8.4 sweep missed plugin.json's
+    # description — that gap stays closed).
     print("== invocation form ==")
-    SDD_HYPHEN = re.compile(r"(?<!proof)/sdd-(?!dashboard)")
+    SDD_COLON = re.compile(r"sdd" + ":")
     form_files = link_files + [ROOT / ".claude-plugin" / "plugin.json", ROOT / ".claude-plugin" / "marketplace.json"]
     offenders: list[str] = []
     for f in sorted(set(form_files)):
         for i, line in enumerate(f.read_text().splitlines(), 1):
-            if SDD_HYPHEN.search(line):
+            if SDD_COLON.search(line):
                 offenders.append(f"{f.relative_to(ROOT)}:{i}")
     check(not offenders,
-          "invocation form is namespaced /sdd:<name> everywhere (no hyphenated /sdd-)",
-          "found the stale hyphenated /sdd- form (use /sdd:<name>) at: " + ", ".join(offenders))
+          "invocation form is universal sdd-<name> everywhere (no old colon namespace)",
+          "found the stale colon namespace (use sdd-<name>) at: " + ", ".join(offenders))
 
     # --- every stage ends with the handoff block (the v1.8.1 output contract) ---
     # The phrase «stage-handoff block» is the contract wording every spine's final step uses;
@@ -313,14 +346,14 @@ def main() -> int:
               f"skill '{base}' SKILL.md never says 'structural self-check' — every skill must run "
               f"the checklist (or map its heavy verifier) per _shared/self-check.md")
 
-    # --- skill dir names are BRE-safe (install.sh interpolates them into a sed pattern) ---
+    # --- skill dir names are simple stage ids; frontmatter carries the sdd- prefix ---
     print("== skill dir names ==")
     DIRNAME_RE = re.compile(r"^[a-z0-9-]+$")
     for skill_md in skill_specs:
         base = skill_md.parent.name
         check(bool(DIRNAME_RE.match(base)),
               f"skill dir '{base}' matches ^[a-z0-9-]+$",
-              f"skill dir '{base}' must match ^[a-z0-9-]+$ — install.sh interpolates the dir name into a sed (BRE) pattern, so a dot/underscore/+ would break the rename pass")
+              f"skill dir '{base}' must match ^[a-z0-9-]+$ — frontmatter is derived as sdd-{base}")
 
     # --- cross-tool mechanism coverage: every Claude mechanism a spine uses is mapped ---
     # tool-adapters.md is the single Codex/Cursor mapping table; a spine that starts using a
@@ -425,7 +458,7 @@ def main() -> int:
     # The visual dashboard (the shipped "MCP exposure" feature) is opt-in but its files must
     # stay structurally sound: the MCP server is declared correctly, the server/dashboard
     # sources exist, the render libs are vendored (offline), and the `start` skill is the
-    # documented handshake. A missing piece silently breaks `/sdd:start` for everyone who opts in.
+    # documented handshake. A missing piece silently breaks `/sdd-start` for everyone who opts in.
     print("== dashboard (mcp server + ui) ==")
     mcp_path = ROOT / ".mcp.json"
     if check(mcp_path.exists(), ".mcp.json exists", ".mcp.json is missing (the dashboard MCP server is undeclared)"):
@@ -481,7 +514,7 @@ def main() -> int:
     # The `start` skill — the documented handshake (auto-discovered as a skill above, but
     # its dashboard-specific contract must hold: it calls the handshake tool + gates on opt-in).
     start_md = ROOT / "skills" / "start" / "SKILL.md"
-    if check(start_md.exists(), "skills/start/SKILL.md exists", "skills/start/SKILL.md is missing (the /sdd:start handshake)"):
+    if check(start_md.exists(), "skills/start/SKILL.md exists", "skills/start/SKILL.md is missing (the /sdd-start handshake)"):
         start_text = start_md.read_text()
         check("dashboard_handshake" in start_text,
               "skills/start references the dashboard_handshake tool",

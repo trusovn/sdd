@@ -3,9 +3,8 @@
 #
 # SKILL.md is the open Agent Skills format, so both tools run the repo's skills unchanged.
 # The script copies the skills/ + agents/ subtree VERBATIM under <skills-root>/sdd/ (the
-# relative cross-links between skills, _shared/ and agents/ keep resolving by construction),
-# prefixes every skill name with `sdd-` (the bare review/design/api would collide with
-# generic names), and generates the host tool's functional agents from agents/*.md.
+# relative cross-links between skills, _shared/ and agents/ keep resolving by construction).
+# Skill and agent names are already `sdd-` prefixed in source so every host exposes the same names.
 # How each Claude-specific mechanism maps: skills/_shared/tool-adapters.md.
 #
 # Usage:
@@ -114,12 +113,11 @@ fi
   || die "source $SRC does not look like the sdd repo (skills/specify/SKILL.md missing)"
 
 # --- collision check: a marketplace install would list every skill twice ------------------
-# `codex plugin marketplace add` registers the ORIGINAL names ($specify); this script installs
-# the sdd- prefixed copies. Both at once → a doubled skill list. Warn, don't block (README:
-# "pick one of the two paths").
+# `codex plugin marketplace add` and this script both register the canonical `sdd-` names. Both
+# at once still produce duplicate entries. Warn, don't block (README: "pick one path").
 if [ "$TOOL" = "codex" ] && [ -f "$HOME/.codex/config.toml" ] \
    && grep -q 'plugins."sdd@' "$HOME/.codex/config.toml" 2>/dev/null; then
-  warn "a marketplace install of sdd is already registered in ~/.codex/config.toml — adding the script install too will list each skill twice (\$specify AND \$sdd-specify); pick one path (see README), or remove the marketplace plugin"
+  warn "a marketplace install of sdd is already registered in ~/.codex/config.toml — adding the script install too will list each skill twice; pick one path (see README), or remove the marketplace plugin"
 fi
 
 # --- copy the subtree verbatim: <skills-root>/sdd/{skills,agents} ------------------------
@@ -127,19 +125,13 @@ mkdir -p "$SKILLS_ROOT/sdd"
 cp -R "$SRC/skills" "$SKILLS_ROOT/sdd/skills"
 cp -R "$SRC/agents" "$SKILLS_ROOT/sdd/agents"
 
-# --- rename pass: frontmatter `name: <base>` → `name: sdd-<base>` ------------------------
-# The repo validator guarantees the exact line `name: <dirname>` AND that every skill dir name
-# matches [a-z0-9-]+ (no BRE metacharacters), so interpolating $base into the sed pattern is
-# safe on both GNU and BSD sed. A new skill with ./_+ etc. in its dir name would break this —
-# the validator rejects it first.
+# Source frontmatter is already canonical (`name: sdd-<base>`); count copied skills and fail if
+# a future source file drops the prefix.
 n_skills=0
 for skill_md in "$SKILLS_ROOT"/sdd/skills/*/SKILL.md; do
   base="$(basename "$(dirname "$skill_md")")"
-  tmp="${skill_md}.tmp"
-  sed "s/^name: ${base}\$/name: sdd-${base}/" "$skill_md" > "$tmp"
-  grep -q "^name: sdd-${base}\$" "$tmp" \
-    || die "rename failed for $skill_md (expected the exact line 'name: ${base}')"
-  mv "$tmp" "$skill_md"
+  grep -q "^name: sdd-${base}\$" "$skill_md" \
+    || die "$skill_md has non-canonical frontmatter (expected 'name: sdd-${base}')"
   n_skills=$((n_skills + 1))
 done
 
@@ -152,12 +144,11 @@ if [ "$TOOL" = "cursor" ]; then
   for agent_md in "$SRC"/agents/*.md; do
     n="$(basename "$agent_md" .md)"
     out="$AGENTS_DIR/sdd-${n}.md"
-    # rewrite two frontmatter lines only: the name (prefix) and the model (host-agnostic)
-    sed -e "1,/^---\$/ s/^name: ${n}\$/name: sdd-${n}/" \
-        -e "1,/^---\$/ s/^model: .*/model: inherit/" \
+    # rewrite only the model (host-agnostic); the name is already canonical in source.
+    sed -e "1,/^---\$/ s/^model: .*/model: inherit/" \
         "$agent_md" > "$out"
     grep -q "^name: sdd-${n}\$" "$out" \
-      || die "agent rewrite failed for $agent_md (expected the exact line 'name: ${n}')"
+      || die "agent rewrite failed for $agent_md (expected the exact line 'name: sdd-${n}')"
     n_agents=$((n_agents + 1))
   done
 else # codex: generate .codex/agents/sdd-<name>.toml (needs python3 — folded YAML description)
@@ -195,7 +186,7 @@ for md in sorted(src.glob("*.md")):
                 fm[key] = val
 
     desc = fm.get("description") or " ".join(desc_lines)
-    name = "sdd-" + fm["name"]
+    name = fm["name"]
     tools = fm.get("tools", "")
     writes = any(t.strip() in ("Write", "Edit") for t in tools.split(","))
     sandbox = "workspace-write" if writes else "read-only"
@@ -235,4 +226,5 @@ case "$TOOL" in
   cursor) log "  invoke  → type / in the chat and pick sdd-…, e.g. sdd-specify" ;;
 esac
 log "  mapping → $SKILLS_ROOT/sdd/skills/_shared/tool-adapters.md"
+log "  dashboard → Claude Code-only; sdd-start prints markdown-workflow guidance in $TOOL"
 log "  remove  → re-run with --uninstall (re-running install is also safe: it cleans first)"

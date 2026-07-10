@@ -1,5 +1,5 @@
 ---
-name: strategist
+name: sdd-strategist
 description: >
   Clean-context generator of the three strategic approaches for an SDD feature idea. Use during
   specify's ideation pass (hard depth) to lay out genuinely different ways to solve the problem —

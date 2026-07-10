@@ -1,5 +1,5 @@
 ---
-name: explorer
+name: sdd-explorer
 description: >
   Read-only brownfield scout for SDD. Use when a skill (design, data-model) needs the existing
   codebase mapped before it designs against it — module boundaries, the patterns already in use,

@@ -1,5 +1,5 @@
 ---
-name: test-author
+name: sdd-test-author
 description: >
   Writes the failing test FIRST for an SDD task — the RED step of test-driven development. Use
   when the implement engine needs a test that encodes a task's acceptance criteria before any

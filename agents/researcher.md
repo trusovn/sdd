@@ -1,5 +1,5 @@
 ---
-name: researcher
+name: sdd-researcher
 description: >
   Clean-context competitive + adjacent-solution researcher for an SDD feature idea. Use during
   specify's ideation pass (medium/hard depth) to find how the market and adjacent products already

@@ -1,18 +1,12 @@
 ---
-name: implement
+name: sdd-implement
 model: inherit
 effort: medium
-agents: [test-author, implementer, reviewer]
+agents: [sdd-test-author, sdd-implementer, sdd-reviewer]
 description: >
-  Use to implement a feature from its tasks.json with test-driven development — writes a failing
-  test first, makes it pass, refactors, gates, and commits per task. Triggers on "implement {slug}",
-  "build {slug}", "TDD {slug}", "code up the tasks for {slug}", "/sdd:implement {slug}",
-  "імплементуй {slug}", "реалізуй фічу {slug}", "напиши код за задачами". Reads
-  docs/features/{slug}/tasks.json + the upstream artifacts, detects the repo's test/lint/vet
-  commands stack-agnostically, carries test-plan risk / measurement checklist rows into the run
-  plan, builds a dependency DAG, and runs one of three modes — sequential single-agent TDD, an
-  agent team (TeamCreate), or a dynamic Workflow — chosen from settings + DAG shape with graceful
-  fallback. Hard-refuses if tasks.json is missing.
+  Use when `/sdd-implement {slug}` is invoked to build from tasks.json. Runs the repo-detected
+  TDD loop per task, gates the change, and commits tested code using sequential or delegated
+  execution.
 ---
 
 # Skill: implement
@@ -43,7 +37,7 @@ Tech Lead drives; the engine runs the cycle. The three subagents ship with the p
 7. **Banner.** Print the active mode and the settings that drove it: `mode=<…> tdd=<…> isolation=<…> parallel=<n> integration=<…>`. The user sees exactly how the engine will behave before it acts.
 8. **Execute** in the chosen mode. Every task runs the TDD cycle and closes its assigned implementation-checklist rows → [`./references/tdd-loop.md`](./references/tdd-loop.md). A `layer: migration` task first **promotes** its staged migration(s) (`docs/features/<slug>/migrations/<NN>_*`) into the live `migrations/` tree — assigning the real sequence number / timestamp per the repo's convention, in ordinal order — *then* applies + reverts them; detail → [`./references/inputs.md`](./references/inputs.md).
 9. **Per-task gate + commit.** After GREEN+REFACTOR: unit + (integration if available) + lint + vet must be clean, and every assigned executable checklist row must have evidence or an explicit NON-red/release-gate deferral allowed by its closure type. Then commit task-scoped with trailers `SDD-Task: <id>`, `SDD-AC: <id>` (one per satisfied AC), and `SDD-Check: <RISK-NN|MEAS-NN>` for checklist rows closed by the commit. Tasks in one **compile-coupled lane** (shared contract file in `files_hint`) pass one shared gate and one commit carrying every task's trailers — the sanctioned exception in [`./references/tdd-loop.md`](./references/tdd-loop.md) §COMMIT. Update `tracker.md` → `done`.
-10. **Summary + hand off.** Report covered AC, closed `RISK-NN` / `MEAS-NN` checks with evidence, commits made (with `SDD-Task` trailers), any task/check dropped/blocked, and the per-task gate results. Then **emit the stage-handoff block** per [`../_shared/handoff.md`](../_shared/handoff.md) — *What I did* (covered AC, checklist rows closed/deferred, commits with `SDD-Task`/`SDD-Check` trailers, gate results) + *Review* (the committed diff + `tasks/tracker.md` + test-plan checklist closure evidence) + *Run next* (`/clear`, then `/sdd:review <slug>` — a clean-context pass over the whole diff), then `/sdd:ship <slug>`. In team mode the [`reviewer`](../../agents/reviewer.md) may also run per-task, but the authoritative independent review of the whole change lives in the `review` skill — `implement` does not self-certify.
+10. **Summary + hand off.** Report covered AC, closed `RISK-NN` / `MEAS-NN` checks with evidence, commits made (with `SDD-Task` trailers), any task/check dropped/blocked, and the per-task gate results. Then **emit the stage-handoff block** per [`../_shared/handoff.md`](../_shared/handoff.md) — *What I did* (covered AC, checklist rows closed/deferred, commits with `SDD-Task`/`SDD-Check` trailers, gate results) + *Review* (the committed diff + `tasks/tracker.md` + test-plan checklist closure evidence) + *Run next* (`/clear`, then `/sdd-review <slug>` — a clean-context pass over the whole diff), then `/sdd-ship <slug>`. In team mode the [`reviewer`](../../agents/reviewer.md) may also run per-task, but the authoritative independent review of the whole change lives in the `review` skill — `implement` does not self-certify.
 
 ## Decision tree (compact)
 

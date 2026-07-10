@@ -1,5 +1,5 @@
 ---
-name: devils-advocate
+name: sdd-devils-advocate
 description: >
   Clean-context adversary for SDD. Two modes, named by the dispatch prompt. (A) Ambiguity hunt over a
   written spec — used by clarify to find where two competent engineers would reasonably build different

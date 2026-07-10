@@ -1,5 +1,5 @@
 ---
-name: implementer
+name: sdd-implementer
 description: >
   Makes a failing SDD test pass — the GREEN + REFACTOR + GATE steps of test-driven development.
   Use after test-author has produced a red test for a task. Given the task and its quoted

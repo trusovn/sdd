@@ -1,4 +1,4 @@
-/sdd:specify telehealth-minor-consent --depth=easy
+/sdd-specify telehealth-minor-consent --depth=easy
 
 Headless eval run - there is NO interactive user; never call AskUserQuestion. The raw idea to
 capture: build a scheduling and consent-check feature for telehealth visits involving minors across

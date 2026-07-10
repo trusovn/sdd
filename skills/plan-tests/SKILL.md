@@ -1,19 +1,12 @@
 ---
-name: plan-tests
+name: sdd-plan-tests
 model: inherit
 effort: medium
 agents: []
 description: >
-  Use to turn a feature's acceptance criteria into a test plan before any test is written — a
-  table that maps every spec.md §5 acceptance criterion to at least one test, names the test
-  levels (unit / integration / e2e / contract / load) without binding to a language or
-  framework, and fixes the integration and data strategy. Triggers on "plan tests for {slug}",
-  "test plan for {slug}", "how do we test {slug}", "test strategy for {slug}",
-  "/sdd:plan-tests {slug}", "план тестів для {slug}", "як тестувати {slug}", "тест-план".
-  Output: docs/features/{slug}/test-plan.md (separate file for M+), or inline in spec.md for
-  XS/S per the size matrix. Also carries justified risk coverage, KPI measurement-readiness
-  checks, and implementation checklist rows from discovery.md / sad.md. Hard-refuse if spec.md is
-  missing → run `specify {slug}` first.
+  Use when `/sdd-plan-tests {slug}` is invoked to map spec acceptance criteria to concrete
+  test coverage before coding. Writes test-plan.md or inline XS/S coverage with levels,
+  data strategy, and risk checks.
 ---
 
 # Skill: plan-tests
@@ -36,7 +29,7 @@ QA + the engineer who will implement the feature (co-authors). QA drives the lev
 - (Optional) `docs/features/<slug>/tasks.json` — read if present to attach risk / measurement checks to existing task IDs. `tasks` usually runs before this stage; do not hard-refuse if it is absent.
 - (Optional) `docs/features/<slug>/data-model.md` — the entity shapes tell you what test data to build and what to seed/clean per suite. Read it if present.
 - (Optional) `docs/features/<slug>/sad.md` §6 sequence diagrams and §11 risks / technical debt — each drawn flow is an e2e candidate; each cross-participant boundary is a contract-test candidate; each retained High/Medium risk is a risk-coverage candidate.
-- (Optional) `docs/features/<slug>/.size` — depth hint. Absent → default to M (separate `test-plan.md` file) **and say so loudly in the handoff** — «size M (default — no `.size`; run `/sdd:classify-size <slug>`)».
+- (Optional) `docs/features/<slug>/.size` — depth hint. Absent → default to M (separate `test-plan.md` file) **and say so loudly in the handoff** — «size M (default — no `.size`; run `/sdd-classify-size <slug>`)».
 
 ## Protocol
 
@@ -53,7 +46,7 @@ QA + the engineer who will implement the feature (co-authors). QA drives the lev
 11. **CI placement.** Note which suites run where: fast suites (unit, contract) on every PR; the heavier ones (e2e, load) on a schedule or pre-release; manual/exploratory/readiness checks at the release gate; rollout monitoring after deployment when a KPI decision threshold depends on production evidence. The split is advice, not a pipeline config — `implement` and the repo's CI own the actual wiring.
 12. **Socratic walk + write.** Walk the AC coverage table, risk coverage rows, measurement readiness rows, implementation checklist rows, and strategy choices with the 4-state actions from [`../_shared/ask-style.md`](../_shared/ask-style.md) (Accept / Fix / Save-as-OQ / Drop); on Fix, regenerate that one row (one round, second answer final). Maintain the edits-log per [`../_shared/socratic-loop.md`](../_shared/socratic-loop.md). On pass, write the plan to its target (separate file for M+, inline `## Test plan` for XS/S).
 13. **Structural self-check** — per [`../_shared/self-check.md`](../_shared/self-check.md): re-read the written plan from disk and verify **9 items**: (1) every `spec.md` §5 AC id appears in the coverage table; (2) every error/authorization AC has its **own dedicated row** (not folded into a happy path); (3) every AC coverage Level value ∈ the fixed vocabulary {unit, integration, e2e, contract, load, component, visual-regression, e2e-through-UI}; (4) **zero tool names** in the plan (no runner / broker / visual-diff / load-tool name outside the single "e.g. k6 / Locust" allowance); (5) the load section carries numbers (rate + duration + metric + threshold) or the literal `<!-- N/A: no numeric NFR -->`; (6) every High/Medium risk from `discovery.md §7` / `sad.md §11` and every explicit `spec.md §6.1` security/privacy/abuse case has a risk-coverage row or an explicit `not test-covered` rationale with owner; (7) every `spec.md §7` KPI has a measurement-readiness row with source/event, baseline, decision threshold, owner, and review timing; (8) every `RISK-NN` / `MEAS-NN` row has an implementation checklist row with source, task hint, closure type, evidence required, and open status; (9) the plan sits at its size-correct target (inline `## Test plan` for XS/S or route `quick`, separate `test-plan.md` for M+). Fix + re-check ≤2 cycles; surface anything unresolved.
-14. **Propose commit + handoff.** `test-plan: <slug>`. Then **emit the stage-handoff block** per [`../_shared/handoff.md`](../_shared/handoff.md) — *What I did* (incl. «self-check: 9/9 pass») + *Review* (`test-plan.md`, or `spec.md` `## Test plan` for XS/S) + *Run next* (`/clear`, then `/sdd:implement <slug>`, which consumes this map to write the red tests and close the implementation checklist).
+14. **Propose commit + handoff.** `test-plan: <slug>`. Then **emit the stage-handoff block** per [`../_shared/handoff.md`](../_shared/handoff.md) — *What I did* (incl. «self-check: 9/9 pass») + *Review* (`test-plan.md`, or `spec.md` `## Test plan` for XS/S) + *Run next* (`/clear`, then `/sdd-implement <slug>`, which consumes this map to write the red tests and close the implementation checklist).
 
 ## Definition of Done
 

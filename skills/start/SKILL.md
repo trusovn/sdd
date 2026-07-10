@@ -1,21 +1,12 @@
 ---
-name: start
+name: sdd-start
 model: inherit
 effort: low
 agents: []
 description: >
-  Use to open the SDD visual dashboard — the local read-only browser UI that shows every
-  feature's pipeline stage, renders its artifacts (markdown, mermaid C4/sequence/ER, OpenAPI
-  as plain YAML), and drives the pipeline by sending /sdd:<skill>
-  commands back into this live session. Triggers on "start the dashboard", "open the SDD
-  dashboard", "sdd dashboard", "/sdd:start", "show the pipeline UI", "відкрий дашборд",
-  "запусти панель SDD". The sdd-dashboard MCP server auto-starts at session open (via .mcp.json),
-  resolves the project from CLAUDE_PROJECT_DIR, binds its loopback HTTP listener, and writes the
-  dashboard URL (with a per-session capability token) to ~/.claude/sdd-dashboard/current.url —
-  so start's job is simply to READ that file and print the URL. No MCP tool call, no channel
-  round-trip on the common path. Opt-in: requires dashboard_enabled: true in .claude/sdd.local.md
-  and Bun installed; if either is missing it prints guidance and exits cleanly (pure-markdown
-  skills are unaffected).
+  Use when `/sdd-start` is invoked to open the Claude Code SDD dashboard, or on non-Claude
+  hosts to point users back to the markdown workflow. Reads the live dashboard URL only when
+  available.
 ---
 
 # Skill: start
@@ -24,8 +15,15 @@ Opens the **SDD visual dashboard** — a local, loopback-only browser UI served 
 `sdd-dashboard` MCP server (Bun + `Bun.serve()`), embedded in the same process that holds this
 session's MCP channel. The dashboard reads `docs/features/` off disk, renders every artifact, and —
 the point of it — **drives the pipeline back into this session**: a click in the browser sends a
-validated `/sdd:<skill> <slug>` command through the channel, this Claude runs it, and progress
+validated `/sdd-<skill> <slug>` command through the channel, this Claude runs it, and progress
 streams back to the browser live.
+
+The dashboard control channel is **Claude Code-only**. Under Codex CLI, Cursor, Ollama, or an
+unknown host with no Claude Code dashboard capability, this skill stops immediately and points the
+user back to the markdown workflow (`sdd-roadmap`, `sdd-specify <slug>`, `sdd-design <slug>`, etc.,
+using the current host's invocation form). This is intentional: a stale
+`~/.claude/sdd-dashboard/current.url` from another session is not proof that this host can drive the
+dashboard.
 
 `start` is **not** "start the server" — the server auto-starts when the session opens (declared in
 `.mcp.json`). On boot it resolves the project from `CLAUDE_PROJECT_DIR`, binds the HTTP listener, and
@@ -48,11 +46,27 @@ The developer running the session. No artifact is produced — this is a connect
 
 ## Protocol
 
+0. **Gate on host capability before reading any Claude home-state.**
+   - Do **not** rely only on the model saying who it is. Some hosts and local LLMs do not identify
+     themselves reliably.
+   - If the current host is clearly Codex CLI, Cursor, Ollama, or any non-Claude Code runner, print:
+     «The SDD visual dashboard is Claude Code-only because its browser buttons send commands through
+     Claude Code's `sdd-dashboard` MCP channel. Continue with the markdown workflow here: run
+     `sdd-roadmap`, then `sdd-specify <slug>` and the next handoff command (under Codex CLI the
+     installed names are `$sdd-roadmap`, `$sdd-specify`, etc.). To use the dashboard, open this repo
+     in Claude Code, enable `dashboard_enabled: true` in `.claude/sdd.local.md`, and run
+     `/sdd-start`.» **Stop.**
+   - If the host is unknown, probe for Claude Code dashboard capability instead of asking the user:
+     check whether `CLAUDE_PROJECT_DIR` is set **or** whether the `dashboard_handshake` MCP tool is
+     available. If neither signal is present, print the same Claude Code-only markdown-workflow
+     guidance and **stop**.
+   - Do **not** use `~/.claude/sdd-dashboard/current.url` as the host probe. It may be stale from a
+     different Claude Code session.
 1. **Gate on opt-in.** Read `.claude/sdd.local.md`.
    - **Absent** → the dashboard is opt-in and off by default. Auto-create the file with the documented
      defaults per [`../implement/references/settings.md`](../implement/references/settings.md) (which
      include `dashboard_enabled: false` + `dashboard_port: 4178`), then tell the user: «The dashboard is
-     opt-in — set `dashboard_enabled: true` in `.claude/sdd.local.md` and re-run `/sdd:start`.» **Stop.**
+     opt-in — set `dashboard_enabled: true` in `.claude/sdd.local.md` and re-run `/sdd-start`.» **Stop.**
    - **Present, `dashboard_enabled` not `true`** → print the same one-line enable instruction and **stop**.
      (Pure-markdown users are unaffected.)
 2. **Read the URL file (the common, channel-free path).** Read `~/.claude/sdd-dashboard/current.url`
@@ -63,7 +77,7 @@ The developer running the session. No artifact is produced — this is a connect
      bound; tell the user rather than guessing.)
    - **Absent** → the server is connected but idle (it couldn't resolve the project at boot). Continue to step 3.
 3. **(Fallback) check Bun + the MCP server.** Run `bun --version`; if Bun is missing, print «The dashboard
-   needs Bun — install from https://bun.sh, then re-run `/sdd:start`. The markdown skills work without it.»
+   needs Bun — install from https://bun.sh, then re-run `/sdd-start`. The markdown skills work without it.»
    and **stop**. If the `dashboard_handshake` tool is unavailable, tell the user to check `/mcp` (the
    `sdd-dashboard` server may have failed to boot — Bun missing, or `.mcp.json` not picked up; re-open the
    session) and **stop**.
@@ -82,20 +96,27 @@ The developer running the session. No artifact is produced — this is a connect
 6. **Handoff.** **Emit the stage-handoff block** per [`../_shared/handoff.md`](../_shared/handoff.md)
    (utility variant) — *What I did* (printed the dashboard URL) + *Review* (open the URL; the dashboard
    mirrors `docs/features/` and the session activity pane streams runs) + *Run next* (open the dashboard
-   and click **Run next stage** on a feature, or run a backbone command here, e.g. `/sdd:specify <slug>`).
+   and click **Run next stage** on a feature, or run a backbone command here, e.g. `/sdd-specify <slug>`).
    `/clear` is **optional** for this utility.
 
 ## Definition of Done
 
+- On non-Claude or unknown-without-capability hosts, the Claude Code-only message is printed and no
+  Claude home-state (`~/.claude/sdd-dashboard/current.url`) is read.
 - `dashboard_enabled: true` confirmed (or guidance printed + stopped).
 - The dashboard URL printed — read from `~/.claude/sdd-dashboard/current.url` on the common path, or
   (fallback only, when that file is absent) obtained from `dashboard_handshake` after a Bun check.
 - The queued/busy/`--depth=easy` behaviour stated so the user knows the dashboard is a driver, not a remote control.
 - The stage-handoff block emitted (utility variant).
-- This skill writes no artifact — the DoD gates above (opt-in confirmed, URL only from `current.url`/handshake) are its **structural self-check** ([`../_shared/self-check.md`](../_shared/self-check.md)).
+- This skill writes no artifact — the DoD gates above (host capability checked, opt-in confirmed, URL only from `current.url`/handshake) are its **structural self-check** ([`../_shared/self-check.md`](../_shared/self-check.md)).
 
 ## Anti-patterns
 
+- **Reading `~/.claude/sdd-dashboard/current.url` before the host/capability gate.** A stale Claude
+  URL is not proof that Codex/Cursor/Ollama can drive the dashboard.
+- **Trying to make the dashboard work by translating browser clicks to another host.** The markdown
+  skills are the supported non-Claude workflow; the visual dashboard's live command channel is
+  Claude Code-only.
 - **Calling `dashboard_handshake` when `current.url` already exists.** The common path is a plain file
   read — the server is already bound. Only hand over via the tool when the URL file is absent.
 - **Treating `start` as "boot the server".** The server auto-starts via `.mcp.json`; `start` only prints

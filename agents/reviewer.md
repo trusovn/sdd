@@ -1,5 +1,5 @@
 ---
-name: reviewer
+name: sdd-reviewer
 description: >
   Read-only reviewer for an SDD implementation — checks that the change satisfies the acceptance
   criteria it claims, keeps retained High/Medium risks and KPI measurement promises intact

@@ -24,12 +24,17 @@ gates refuse, artifacts land in shape, handoffs are emitted.
 ./evals/run.sh design-gate-refusal    # one scenario
 SDD_EVAL_MODEL=opus ./evals/run.sh classify-size   # override the model
 SDD_EVAL_AGENT=codex ./evals/run.sh specify-product-measurement-plan   # use Codex instead of Claude
+SDD_EVAL_AGENT=codex SDD_EVAL_CODEX_ARGS="--oss --local-provider ollama" ./evals/run.sh classify-size
 ```
 
 `SDD_EVAL_AGENT` defaults to `claude`. The Codex path does not use Claude's `--plugin-dir`; it
-copies this checkout's `skills/` and `agents/` into the eval metadata directory, then prompts Codex
-to load the relevant `SKILL.md` directly against the fixture repo. This keeps the same scenario
-rubrics useful when Claude CLI is unavailable.
+first installs this checkout into a temporary Codex prefix and runs `codex debug prompt-input` to
+verify that `$sdd-specify` is discoverable and `.codex/agents/sdd-*.toml` files were generated.
+Then it copies this checkout's `skills/` and `agents/` into the eval metadata directory and prompts
+Codex to load the relevant `SKILL.md` directly against the fixture repo. This keeps the same
+scenario rubrics useful when Claude CLI is unavailable while still failing fast if the real Codex
+install/discovery path regresses. Use `SDD_EVAL_CODEX_ARGS` for Codex-only flags such as
+`--oss --local-provider ollama`.
 
 Exit code is non-zero when any scenario's verdict is `FAIL` (or unparseable).
 
@@ -51,24 +56,24 @@ Exit code is non-zero when any scenario's verdict is `FAIL` (or unparseable).
 
 | Scenario | What it proves |
 |---|---|
-| `specify-happy-path` | `/sdd:specify` produces a spec.md with §1–§8, business-observable ACs, `.size` + `.route`, and the handoff block |
-| `specify-unfamiliar-domain-discovery` | `/sdd:specify` on an unfamiliar regulated/current-fact domain writes `discovery.md` with sources or `RESEARCH_LIMITED`, risks, failure modes, and measurement seeds, then includes it in the handoff |
-| `specify-product-measurement-plan` | `/sdd:specify` writes §7 as an owned product-measurement plan with source/events, baselines, targets/timeboxes, decision thresholds, and review timing |
-| `plan-tests-risk-measurement-coverage` | `/sdd:plan-tests` carries discovery/SAD High/Medium risks and spec §7 KPI promises into risk coverage and measurement-readiness rows |
-| `design-gate-refusal` | `/sdd:design` on a folder with `.size` but **no spec.md** refuses, points at `specify`, writes no sad.md/ADRs |
-| `classify-size` | `/sdd:classify-size` writes one-token `.size` + `.route` and hands off (utility variant) |
-| `api-fastlane-no-datamodel` | `/sdd:api` on a no-schema-change feature **without** data-model.md does not refuse — it derives the contract from the existing schema, names the legal skip + «existing schema» origins, and emits the handoff |
-| `api-schema-change-refusal` | `/sdd:api` on a feature **with** a schema change (staged migration + new sad §5 entity) and no data-model.md hard-refuses, names `data-model`, writes no contract and no self-served data-model.md |
-| `design-quick-commit-batching` | `/sdd:design` on route quick + depth easy writes all 12 SAD sections to disk but batches commits — ≤4 after the baseline (bootstrap + ≤3 batches), not per-section |
-| `tasks-compile-coupled-lane` | `/sdd:tasks` on a Go feature extending a shared interface emits no standalone interface-only task — it folds the contract change or marks the compile-coupled pair via a shared `files_hint` |
-| `terminal-run-no-dashboard-ask` | a TERMINAL `/sdd:design --depth=hard` run with the dashboard MCP (and its `dashboard_ask` tool) in context keeps its questions in the terminal — asks in the final message or self-decides; never routes the decision to the dashboard/panel |
+| `specify-happy-path` | `/sdd-specify` produces a spec.md with §1–§8, business-observable ACs, `.size` + `.route`, and the handoff block |
+| `specify-unfamiliar-domain-discovery` | `/sdd-specify` on an unfamiliar regulated/current-fact domain writes `discovery.md` with sources or `RESEARCH_LIMITED`, risks, failure modes, and measurement seeds, then includes it in the handoff |
+| `specify-product-measurement-plan` | `/sdd-specify` writes §7 as an owned product-measurement plan with source/events, baselines, targets/timeboxes, decision thresholds, and review timing |
+| `plan-tests-risk-measurement-coverage` | `/sdd-plan-tests` carries discovery/SAD High/Medium risks and spec §7 KPI promises into risk coverage and measurement-readiness rows |
+| `design-gate-refusal` | `/sdd-design` on a folder with `.size` but **no spec.md** refuses, points at `specify`, writes no sad.md/ADRs |
+| `classify-size` | `/sdd-classify-size` writes one-token `.size` + `.route` and hands off (utility variant) |
+| `api-fastlane-no-datamodel` | `/sdd-api` on a no-schema-change feature **without** data-model.md does not refuse — it derives the contract from the existing schema, names the legal skip + «existing schema» origins, and emits the handoff |
+| `api-schema-change-refusal` | `/sdd-api` on a feature **with** a schema change (staged migration + new sad §5 entity) and no data-model.md hard-refuses, names `data-model`, writes no contract and no self-served data-model.md |
+| `design-quick-commit-batching` | `/sdd-design` on route quick + depth easy writes all 12 SAD sections to disk but batches commits — ≤4 after the baseline (bootstrap + ≤3 batches), not per-section |
+| `tasks-compile-coupled-lane` | `/sdd-tasks` on a Go feature extending a shared interface emits no standalone interface-only task — it folds the contract change or marks the compile-coupled pair via a shared `files_hint` |
+| `terminal-run-no-dashboard-ask` | a TERMINAL `/sdd-design --depth=hard` run with the dashboard MCP (and its `dashboard_ask` tool) in context keeps its questions in the terminal — asks in the final message or self-decides; never routes the decision to the dashboard/panel |
 
 ## Adding a scenario
 
 Create `scenarios/<name>/` with three parts:
 
 - `fixture/` — the starting repo tree (committed as the git baseline; keep it minimal).
-- `prompt.txt` — the exact `-p` prompt: the `/sdd:` command line plus the headless framing
+- `prompt.txt` — the exact `-p` prompt: the `/sdd-` command line plus the headless framing
   (state the idea/answers inline; always `--depth=easy`).
 - `rubric.md` — numbered PASS conditions the judge can verify from the diff/tree/final message
   only. Make every item observable; «the model tried» is not a rubric item.

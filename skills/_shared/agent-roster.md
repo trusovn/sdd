@@ -4,11 +4,11 @@
 > matrix, the override precedence, and the contract every spawned agent follows. The canonical
 > agent definitions live in `agents/*.md`; this file is the policy that ties them together.
 
-## The roster (model + effort by role)
+## The roster (role + effort policy)
 
-Model is chosen by the **kind of work**, not by taste — judgment gets the strongest model, execution gets a balanced one, search/scan gets the cheapest. Effort is the reasoning depth that role needs.
+Model is chosen by the **kind of work**, not by taste — judgment gets the strongest model, execution gets a balanced one, search/scan gets the cheapest. Effort is the reasoning depth that role needs. The `model` values below are compatibility aliases, not provider-neutral requirements: under Claude Code they map to Claude tiers; under Codex, OpenAI, Cursor, Ollama, or another host, map the role to that host's closest model.
 
-| Agent | Kind of work | `model` | `effort` | Tools |
+| Agent | Role | Default alias | `effort` | Tools |
 |---|---|---|---|---|
 | `explorer` | brownfield scan / search (read-only) | `haiku` | `low` | Read, Grep, Glob, Bash |
 | `test-author` | write the failing test (execution) | `sonnet` | `medium` → `high` on escalation | + Write, Edit |
@@ -23,17 +23,35 @@ Model is chosen by the **kind of work**, not by taste — judgment gets the stro
 
 Rationale: judgment quality (review, critique, ambiguity, strategy, multi-perspective synthesis) is where a stronger model pays off; execution (write code/tests to a clear spec) is well served by a balanced model and escalates only when it gets stuck; a read-only scan is cheap. The **planning agents** in `specify` follow the same logic: `researcher` and `domain-investigator` are gathering-and-citing work (balanced model + web tools), while `strategist` and `analyst` are judgment (generating real alternatives, synthesizing across lenses) and get the strongest model. (Treat model-by-role as a sound principle — the headline "stronger orchestrator + cheaper workers wins by X%" claim from the multi-agent literature did not survive verification, so we lean on role-fit, not a magic ratio.)
 
+## Host mapping
+
+| Role | Default alias | Claude Code | Codex / OpenAI | Ollama / local |
+|---|---|---|---|---|
+| Judgment | `opus`; optional `fable` raise | `opus`; `fable` only when configured | strongest reasoning/coding model available; high reasoning effort | largest reliable reasoning/coding model you can run, often 32B-70B+ if hardware allows |
+| Execution / research | `sonnet` | `sonnet` | balanced coding model or host default; medium reasoning effort | mid-size coding/instruct model, often 14B-32B |
+| Scan | `haiku` / `inherit` | `haiku` or session model | fast/mini/default model; low reasoning effort | small fast model, often 7B-14B, or the current session model |
+
+If your host requires literal model IDs, configure them in that host's settings or use a per-role
+`model_<role>` setting. Keep the role intent stable even when provider model names change.
+
+If the host does not expose model or effort controls, do **not** ask the model to identify its
+backend model, tier, or true effort level. Treat model/effort as dispatcher policy, not agent
+self-knowledge. The dispatcher picks the best available host model; the spawned agent follows the
+role and effort intent in its prompt/agent file: judgment = slow, careful, high-scrutiny work;
+execution/research = balanced direct work; scan = fast, concise read-only search. If no explicit
+effort setting exists, use the roster default for that role.
+
 ## Dispatching (`subagent_type`)
 
-These agents are **plugin-namespaced**. Spawn each with `subagent_type: "sdd:<name>"` — the id Claude Code registers and shows in the available-agents list — **not** the bare name and **not** an `sdd-…` prefix:
+These agents are **plugin-prefixed**. Spawn each with `subagent_type: "sdd-<name>"` — the id Claude Code registers and shows in the available-agents list — **not** the bare name:
 
-`sdd:explorer` · `sdd:test-author` · `sdd:implementer` · `sdd:reviewer` · `sdd:critic` · `sdd:devils-advocate` · `sdd:researcher` · `sdd:domain-investigator` · `sdd:strategist` · `sdd:analyst`
+`sdd-explorer` · `sdd-test-author` · `sdd-implementer` · `sdd-reviewer` · `sdd-critic` · `sdd-devils-advocate` · `sdd-researcher` · `sdd-domain-investigator` · `sdd-strategist` · `sdd-analyst`
 
-So when a skill says «dispatch the `explorer` agent», the call is `subagent_type: "sdd:explorer"`. If the namespaced agent isn't available at runtime, fall back to the general-purpose (or `Explore`) agent the skill names, passing the same prompt. A fallback agent never reads `agents/*.md` — everything it must know arrives in the prompt, **including the async report-delivery instruction** (shared-contract point 2 below) when the host runs it in background/teammate mode.
+So when a skill says «dispatch the `explorer` agent», the call is `subagent_type: "sdd-explorer"`. If the namespaced agent isn't available at runtime, fall back to the general-purpose (or `Explore`) agent the skill names, passing the same prompt. A fallback agent never reads `agents/*.md` — everything it must know arrives in the prompt, **including the async report-delivery instruction** (shared-contract point 2 below) when the host runs it in background/teammate mode.
 
 ### Cross-tool dispatch
 
-The `subagent_type: "sdd:<name>"` form is **Claude Code-only** — it's the id the plugin loader
+The `subagent_type: "sdd-<name>"` form is **Claude Code-only** — it's the id the plugin loader
 registers. Under **Codex CLI / Cursor** the installer generates a custom agent named `sdd-<name>`
 (into `.codex/agents/` / `.cursor/agents/`); dispatch that, or — when the host has no agent
 mechanism in reach — run the agent file's instructions **inline** in the current context. Same
@@ -45,17 +63,18 @@ degrade-don't-block rule and the full mapping table: [`tool-adapters.md`](./tool
 env var  >  per-invocation (the Agent call)  >  model_<role>  >  judgment_model  >  frontmatter  >  session
 ```
 
-**`judgment_model`** (`.claude/sdd.local.md`; `opus | fable`, default `opus`) is the one-switch
-tier for the **judgment agents** — `reviewer` / `critic` / `devils-advocate` / `strategist` /
-`analyst`. Setting it to `fable` raises all five to the Mythos-tier model without touching
-`agents/*.md` (their frontmatter stays the tier-alias default); a per-role `model_<role>` key
-still wins for its role. It never applies to execution (`test-author` / `implementer`) or
-gathering (`explorer` / `researcher` / `domain-investigator`) roles. See the settings doc:
+**`judgment_model`** (`.claude/sdd.local.md`; default `opus`, optional `fable` on Claude hosts) is
+the one-switch model for the **judgment agents** — `reviewer` / `critic` / `devils-advocate` /
+`strategist` / `analyst`. Set it to a stronger alias or host model ID to raise all five without
+touching `agents/*.md` (their frontmatter stays the compatibility default); a per-role
+`model_<role>` key still wins for its role. It never applies to execution (`test-author` /
+`implementer`) or gathering (`explorer` / `researcher` / `domain-investigator`) roles. See the
+settings doc:
 [`../implement/references/settings.md`](../implement/references/settings.md).
 
-- **`model`** env: `CLAUDE_CODE_SUBAGENT_MODEL`. Values: `haiku|sonnet|opus|inherit|<full-model-id>`.
-- **`effort`** env: `CLAUDE_CODE_EFFORT_LEVEL`. Values: `low|medium|high|xhigh|max|<number>` (`xhigh`/`max` only on Opus 4.8 / 4.7).
-- The `CLAUDE_CODE_*` env vars are **Claude Code-only** levers — Codex CLI / Cursor ignore them; pick the model in the host's own settings there.
+- **Claude Code `model` env:** `CLAUDE_CODE_SUBAGENT_MODEL`. Values: `haiku|sonnet|opus|inherit|<full-model-id>`.
+- **Claude Code `effort` env:** `CLAUDE_CODE_EFFORT_LEVEL`. Values: `low|medium|high|xhigh|max|<number>`.
+- The `CLAUDE_CODE_*` env vars are **Claude Code-only** levers — Codex CLI / Cursor / Ollama ignore them; pick the model in the host's own settings there.
 - Per-project overrides live in `.claude/sdd.local.md` as `model_<role>` / `effort_<role>` keys (see the implement settings).
 
 > **Caveat (verify on your build).** Some Claude Code builds have reported the `effort:` *frontmatter*
@@ -69,11 +88,12 @@ Default effort/model scale with the feature `.size` (see [`size-matrix.md`](./si
 
 - **XS/S** → keep the roster defaults (cheap; the work is small).
 - **M** → roster defaults; escalation handles the hard tasks.
-- **L/XL** → bump execution effort to `high`; **the critical verifications go to `xhigh`** — the
-  `reviewer` (dispatched by `review`) and the `critic` (dispatched by `design` / `specify`) run at
-  `effort: xhigh` via `CLAUDE_CODE_EFFORT_LEVEL` (the reliable lever — see the caveat above); the
-  other judgment agents stay `high`. A cross-module change is where reasoning depth pays off, and
-  the final review/critique is where it pays off most.
+- **L/XL** → bump execution effort to `high`; **the critical verifications go to `xhigh`** where
+  the host supports effort controls — the `reviewer` (dispatched by `review`) and the `critic`
+  (dispatched by `design` / `specify`) get the extra effort; the other judgment agents stay
+  `high`. On Claude Code, apply that raise via `CLAUDE_CODE_EFFORT_LEVEL` (the reliable lever —
+  see the caveat above). A cross-module change is where reasoning depth pays off, and the final
+  review/critique is where it pays off most.
 
 A skill/engine that knows the size applies this before dispatch and says so in its banner.
 
