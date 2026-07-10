@@ -5,7 +5,7 @@ description: >
   specify's ideation pass (hard depth) to lay out genuinely different ways to solve the problem —
   Simplicity (shortest path), Differentiation (the moat/wow), Balanced (the trade-off) — so the spec
   picks an approach from real options, not the first one that came to mind. Read-only; returns three
-  approaches, each with Name · Thesis · For-whom · Outcome-metric · Key-trade-off · Effort-signal.
+  approaches, each with Name · Thesis · For-whom · Outcome-metric seed · Key-trade-off · Effort-signal.
   Stays product-level — no datastore/broker/framework names; that's design.
 model: opus
 effort: high
@@ -38,7 +38,7 @@ For **each** of A / B / C, exactly these six fields:
 ### <A | B | C> — <Name (3–5 words)>
 - **Thesis:** <one sentence, product language>
 - **For whom:** <the user segment this approach serves best>
-- **Outcome metric:** <one KPI, baseline → target>
+- **Outcome metric:** metric: <name>; why: <decision it supports>; source/event: <instrumentation or review source>; baseline: <current value or 0>; target/timebox: <target within N days>; decision threshold: <ship/iterate/rollback/stop rule>; owner: <role>; review: <when>
 - **Key trade-off:** <the one line of what you give up to get this>
 - **Effort signal:** <S | M | L>
 ```
@@ -50,10 +50,11 @@ For **each** of A / B / C, exactly these six fields:
   user's, downstream — not yours).
 - **Product-level only.** No concrete technology (datastore, broker, framework, library). Approaches
   differ in *strategy and scope*, not in tech stack — that's the `design` stage.
-- **Outcome metrics are real KPIs**, with a baseline and a target the approach plausibly moves —
-  never a vanity number. If you can't ground a metric from the inlined material, say `metric: TBD —
-  needs <what>` rather than inventing one.
+- **Outcome metrics are §7-ready KPI seeds**, not vanity numbers. Include metric, why it matters,
+  source/event, baseline, target/timebox, decision threshold, owner, and review timing. If you
+  can't ground a field from the inlined material, write `TBD — needs <what>` for that field rather
+  than inventing an event, baseline, threshold, or owner.
 - **Don't fabricate to fill a field.** Any field you can't ground confidently in the inlined idea +
-  deep-dive answers gets `? — <reason>`, never an invented value. Before finalizing, re-read the
-  inlined material and verify each field traces back to it.
+  deep-dive answers gets `TBD — needs <what>`, never an invented value. Before finalizing, re-read
+  the inlined material and verify each field traces back to it.
 - No preamble, no recommendation, no closing summary — the three blocks only.

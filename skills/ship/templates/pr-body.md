@@ -30,6 +30,12 @@
 - Lint + vet: <result>
 - Ran the feature: <what was exercised against the AC, or what was deferred and why>
 
+## Risk and measurement gates
+
+- High/Medium risks: <risk → mitigation evidence, or accepted residual risk with owner + review timing>
+- KPI readiness: <metric → source/event or manual/reporting source, baseline plan, threshold, owner, review timing>
+- Post-release monitoring: <what will be checked after release, by whom, and what decision it drives>
+
 ## Operational notes
 
 - Migration: <run-on-deploy + rollback>, or none.

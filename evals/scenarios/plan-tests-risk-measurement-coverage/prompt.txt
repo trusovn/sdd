@@ -1,0 +1,8 @@
+/sdd:plan-tests invoice-approval-guardrails --depth=easy
+
+Headless eval run - there is NO interactive user; never call AskUserQuestion. Follow the
+plan-tests skill's protocol exactly as written. The fixture already contains `spec.md`,
+`discovery.md`, `sad.md`, `.size`, and `.route`; use those artifacts as the source of truth. Take
+the sensible default for every confirmation, write the size-correct test plan target, include risk
+coverage and measurement-readiness rows justified by the upstream artifacts, and finish by printing
+the stage-handoff block.

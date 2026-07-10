@@ -9,9 +9,10 @@ description: >
   "build {slug}", "TDD {slug}", "code up the tasks for {slug}", "/sdd:implement {slug}",
   "імплементуй {slug}", "реалізуй фічу {slug}", "напиши код за задачами". Reads
   docs/features/{slug}/tasks.json + the upstream artifacts, detects the repo's test/lint/vet
-  commands stack-agnostically, builds a dependency DAG, and runs one of three modes — sequential
-  single-agent TDD, an agent team (TeamCreate), or a dynamic Workflow — chosen from settings +
-  DAG shape with graceful fallback. Hard-refuses if tasks.json is missing.
+  commands stack-agnostically, carries test-plan risk / measurement checklist rows into the run
+  plan, builds a dependency DAG, and runs one of three modes — sequential single-agent TDD, an
+  agent team (TeamCreate), or a dynamic Workflow — chosen from settings + DAG shape with graceful
+  fallback. Hard-refuses if tasks.json is missing.
 ---
 
 # Skill: implement
@@ -28,21 +29,21 @@ Tech Lead drives; the engine runs the cycle. The three subagents ship with the p
 
 - `<slug>` — feature slug.
 - **Gate (hard refuse):** `docs/features/<slug>/tasks.json`. Missing → «run `tasks <slug>` first».
-- Read for context (the agents read these directly, not via paraphrase): `spec.md` (AC), `data-model.md` + the **staged** migrations under `docs/features/<slug>/migrations/` (a `layer: migration` task **promotes** these into the live `migrations/` tree — see [`./references/inputs.md`](./references/inputs.md)), `contracts/openapi.yaml`, `test-plan.md`, `sad.md`, Accepted `adr/`.
+- Read for context (the agents read these directly, not via paraphrase): `spec.md` (AC), `data-model.md` + the **staged** migrations under `docs/features/<slug>/migrations/` (a `layer: migration` task **promotes** these into the live `migrations/` tree — see [`./references/inputs.md`](./references/inputs.md)), `contracts/openapi.yaml`, `test-plan.md` / inline `## Test plan` (AC mapping plus Risk coverage, Measurement readiness, and Implementation checklist), `sad.md`, Accepted `adr/`.
 - Settings: `.claude/sdd.local.md` (auto-created with documented defaults if absent — normally by `specify` at the backbone start; `implement` creates it too if you jump straight here) → [`./references/settings.md`](./references/settings.md).
 
 ## Protocol
 
-1. **Preconditions.** Verify `tasks.json` exists and parses; load the upstream artifacts list. Detail → [`./references/inputs.md`](./references/inputs.md).
+1. **Preconditions.** Verify `tasks.json` exists and parses; load the upstream artifacts list, including the test-plan Implementation checklist when present. Detail → [`./references/inputs.md`](./references/inputs.md).
 2. **Settings.** Read `.claude/sdd.local.md`; if absent, auto-create it with the documented defaults (frontmatter + the «What each key does» body, self-documenting) and patch `.gitignore` (`.claude/*.local.md`, `.worktrees/`) — the same template `specify` writes. → [`./references/settings.md`](./references/settings.md).
 3. **Detect commands.** Run the stack-agnostic cascade (settings override → Makefile → package scripts → language manifests → Docker probe for the integration tier) to resolve unit / integration / lint / vet commands. Print what was detected. → [`./references/command-detection.md`](./references/command-detection.md).
-4. **Build the DAG.** Parse `tasks.json`, validate `deps` is acyclic, topologically sort into phases (Kahn). Compute `task_count`, `longest_chain`, `parallel_width`. Mark serialization lanes (`layer: migration`; tasks with overlapping `files_hint`).
+4. **Build the DAG + release-quality checks.** Parse `tasks.json`, validate `deps` is acyclic, topologically sort into phases (Kahn). Compute `task_count`, `longest_chain`, `parallel_width`. Mark serialization lanes (`layer: migration`; tasks with overlapping `files_hint`). Load every `RISK-NN` / `MEAS-NN` row from the test-plan Implementation checklist; attach rows with a real task hint to that task. A row marked `unassigned — update/split tasks before implement` is a hard blocker for executable pre-release checks; split/update `tasks.json` before coding. If a legacy test plan has Risk coverage or Measurement readiness rows but no checklist, synthesize temporary checklist rows and assign them before RED instead of ignoring them.
 5. **Pick the mode.** Run the decision tree (below; full form → [`./references/decision-tree.md`](./references/decision-tree.md)). Apply the guards.
-6. **Generate the run-plan.** Sequential → an ordered task list. Team → a shared TaskList with the full task text in each body. Workflow → a generated `Workflow` script (DAG → Kahn phases → fan-out pipeline). → [`./references/team-exec.md`](./references/team-exec.md) / [`./references/workflow-exec.md`](./references/workflow-exec.md).
+6. **Generate the run-plan.** Sequential → an ordered task list. Team → a shared TaskList with the full task text in each body. Workflow → a generated `Workflow` script (DAG → Kahn phases → fan-out pipeline). In every mode, include each task's assigned Implementation checklist rows alongside `acs`, `dod`, and `files_hint`; do not rely on teammates to rediscover them from chat. → [`./references/team-exec.md`](./references/team-exec.md) / [`./references/workflow-exec.md`](./references/workflow-exec.md).
 7. **Banner.** Print the active mode and the settings that drove it: `mode=<…> tdd=<…> isolation=<…> parallel=<n> integration=<…>`. The user sees exactly how the engine will behave before it acts.
-8. **Execute** in the chosen mode. Every task runs the TDD cycle → [`./references/tdd-loop.md`](./references/tdd-loop.md). A `layer: migration` task first **promotes** its staged migration(s) (`docs/features/<slug>/migrations/<NN>_*`) into the live `migrations/` tree — assigning the real sequence number / timestamp per the repo's convention, in ordinal order — *then* applies + reverts them; detail → [`./references/inputs.md`](./references/inputs.md).
-9. **Per-task gate + commit.** After GREEN+REFACTOR: unit + (integration if available) + lint + vet must be clean, then commit task-scoped with trailers `SDD-Task: <id>` and `SDD-AC: <id>` (one per satisfied AC). Tasks in one **compile-coupled lane** (shared contract file in `files_hint`) pass one shared gate and one commit carrying every task's trailers — the sanctioned exception in [`./references/tdd-loop.md`](./references/tdd-loop.md) §COMMIT. Update `tracker.md` → `done`.
-10. **Summary + hand off.** Report covered AC, commits made (with `SDD-Task` trailers), any task dropped/blocked, and the per-task gate results. Then **emit the stage-handoff block** per [`../_shared/handoff.md`](../_shared/handoff.md) — *What I did* (covered AC, commits with `SDD-Task` trailers, gate results) + *Review* (the committed diff + `tasks/tracker.md`) + *Run next* (`/clear`, then `/sdd:review <slug>` — a clean-context pass over the whole diff), then `/sdd:ship <slug>`. In team mode the [`reviewer`](../../agents/reviewer.md) may also run per-task, but the authoritative independent review of the whole change lives in the `review` skill — `implement` does not self-certify.
+8. **Execute** in the chosen mode. Every task runs the TDD cycle and closes its assigned implementation-checklist rows → [`./references/tdd-loop.md`](./references/tdd-loop.md). A `layer: migration` task first **promotes** its staged migration(s) (`docs/features/<slug>/migrations/<NN>_*`) into the live `migrations/` tree — assigning the real sequence number / timestamp per the repo's convention, in ordinal order — *then* applies + reverts them; detail → [`./references/inputs.md`](./references/inputs.md).
+9. **Per-task gate + commit.** After GREEN+REFACTOR: unit + (integration if available) + lint + vet must be clean, and every assigned executable checklist row must have evidence or an explicit NON-red/release-gate deferral allowed by its closure type. Then commit task-scoped with trailers `SDD-Task: <id>`, `SDD-AC: <id>` (one per satisfied AC), and `SDD-Check: <RISK-NN|MEAS-NN>` for checklist rows closed by the commit. Tasks in one **compile-coupled lane** (shared contract file in `files_hint`) pass one shared gate and one commit carrying every task's trailers — the sanctioned exception in [`./references/tdd-loop.md`](./references/tdd-loop.md) §COMMIT. Update `tracker.md` → `done`.
+10. **Summary + hand off.** Report covered AC, closed `RISK-NN` / `MEAS-NN` checks with evidence, commits made (with `SDD-Task` trailers), any task/check dropped/blocked, and the per-task gate results. Then **emit the stage-handoff block** per [`../_shared/handoff.md`](../_shared/handoff.md) — *What I did* (covered AC, checklist rows closed/deferred, commits with `SDD-Task`/`SDD-Check` trailers, gate results) + *Review* (the committed diff + `tasks/tracker.md` + test-plan checklist closure evidence) + *Run next* (`/clear`, then `/sdd:review <slug>` — a clean-context pass over the whole diff), then `/sdd:ship <slug>`. In team mode the [`reviewer`](../../agents/reviewer.md) may also run per-task, but the authoritative independent review of the whole change lives in the `review` skill — `implement` does not self-certify.
 
 ## Decision tree (compact)
 
@@ -64,10 +65,11 @@ else:                                                        → SEQUENTIAL sing
 ## Definition of Done
 
 - Every task in `tasks.json` is either committed (test-first, gate-clean, `SDD-Task`/`SDD-AC` trailers) or explicitly reported as dropped/blocked with the reason.
+- Every Implementation checklist row from the test plan is closed with evidence, explicitly deferred to a named release/rollout gate allowed by its closure type, or blocked before coding because no task owns it. Commits that close rows carry `SDD-Check` trailers.
 - Unit gate green; integration green where available (or NON-red recorded with the policy reason); lint + vet clean per the detected commands.
 - The active mode + settings were printed in the banner before execution.
 - `tracker.md` reflects final status; the summary reports the gate results and hands off to `review` (the independent review gate) — `implement` does not self-certify the whole change.
-- The per-task GATE (unit + integration + lint + vet) is this skill's **structural self-check** ([`../_shared/self-check.md`](../_shared/self-check.md)); its results are reported in the handoff.
+- The per-task GATE (unit + integration + lint + vet) plus checklist closure evidence is this skill's **structural self-check** ([`../_shared/self-check.md`](../_shared/self-check.md)); its results are reported in the handoff.
 
 ## Anti-patterns
 
@@ -76,6 +78,7 @@ else:                                                        → SEQUENTIAL sing
 - **Skipping the RED classification.** A false-pass that looks green hides a useless test.
 - **Parallel agents editing one working tree.** Parallelism requires worktree isolation — the guard clamps it.
 - **Committing with a red or skipped gate** and calling it done. A NON-red integration tier must be labelled, not hidden.
+- **Treating risk/KPI rows as documentation.** A test-plan `RISK-NN` or `MEAS-NN` row must become a RED test, gate check, release-readiness item, rollout-monitoring item, residual-risk decision, or explicit blocker.
 - **Spawning a team for <4 tasks** — coordination overhead exceeds the gain; the eligibility check forbids it.
 - **Claiming integration passed when Docker was absent.** Report NON-red honestly.
 

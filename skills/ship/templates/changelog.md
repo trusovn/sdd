@@ -16,5 +16,7 @@ someone who didn't write the feature. -->
 - Migration: <e.g. "adds 000023_create_notification_preferences — applied on deploy; reverts cleanly">, or `<!-- none -->`.
 - Feature flag / config: <any>, or `<!-- none -->`.
 - Rollback: <how to back out — usually `migrate down` + revert the deploy>.
+- High/Medium risk handling: <mitigation evidence, or accepted residual risk with owner + review timing>, or `<!-- none -->`.
+- Measurement / KPI review: <metric source/event, owner, review timing, and decision threshold>, or `<!-- none promised in spec §7 -->`.
 
 **Acceptance criteria delivered:** <AC-01 … AC-NN — the business outcomes now guaranteed>.

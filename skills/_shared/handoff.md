@@ -102,7 +102,7 @@ Rules for filling it:
 | Stage | Review before continuing (files written) | Run next |
 |---|---|---|
 | `survey` | `docs/architecture-map.md` (+ scaffold `tasks.json` on greenfield) | `/sdd:specify <slug>` |
-| `specify` | `docs/features/<slug>/spec.md` | `/sdd:clarify <slug>` ↳ or `/sdd:design <slug>` (XS/S, zero §8 OQ — fast lane) |
+| `specify` | `docs/features/<slug>/spec.md` (+ `discovery.md` when the discovery gate fired) | `/sdd:clarify <slug>` ↳ or `/sdd:design <slug>` (XS/S, zero §8 OQ — fast lane) |
 | `clarify` | `docs/features/<slug>/spec.md` (tightened) | `/sdd:glossary <slug>` ↳ or `/sdd:design <slug>` |
 | `design` | `sad.md` (C4 §3/§5 + `target_surfaces`) + `adr/` | `/sdd:sequences <slug>` ↳ or `/sdd:data-model <slug>` (XS/S, no multi-step flow — fast lane) |
 | `sequences` | `sad.md` §6 (flows) | `/sdd:data-model <slug>` ↳ or `/sdd:api <slug>` (XS/S, no schema change — fast lane) |

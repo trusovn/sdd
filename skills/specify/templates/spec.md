@@ -11,6 +11,7 @@ feature_size: "<from classify-size: XS/S/M/L/XL>"
 <!-- instruction: one-line links to inputs used.
 > **Glossary:** [CONTEXT](./CONTEXT.md) (if present)
 > **Reference module / docs / channels used:** name the specific paths/queries read in step 5, or «None — only the interview + CONTEXT».
+> **Discovery:** [discovery.md](./discovery.md) if the discovery gate fired; otherwise «Not triggered — <reason>».
 Do not mention competitive-research or ideation scratch work here — those inform §1, they are not inputs to cite. -->
 
 ## 1. Context
@@ -122,11 +123,13 @@ Tag each AC with its US-NN. Concurrent edge → add as AC-NNb, still in business
 
 ## 7. Metrics / KPIs
 
-<!-- instruction: ≥3 KPIs, no upper cap, each baseline → target with a timeframe. baseline=0 OK for a new feature; baseline=TBD requires a measurement plan inline. -->
+<!-- instruction: ≥3 KPI rows, no upper cap. Use product-outcome metrics, not vanity counters. Every row must fill all columns: Metric, Why it matters, Source/event, Baseline, Target/timebox, Decision threshold, Owner, When reviewed. baseline=0 OK only when the current baseline is genuinely zero. Any unknown, future-measured, or baseline-establishment-plan baseline (including "first N days establish baseline" even without the literal word TBD) is allowed only when Source/event says exactly how the baseline will be established and §8 carries the owner+due. Decision threshold = the post-timebox ship / iterate / rollback / stop trigger. -->
 
-- **<metric 1>** — baseline: <...>, target: <... within ... days>.
-- **<metric 2>** — baseline: <...>, target: <...>.
-- **<metric 3>** — baseline: <...>, target: <...>.
+| Metric | Why it matters | Source/event | Baseline | Target/timebox | Decision threshold | Owner | When reviewed |
+|---|---|---|---|---|---|---|---|
+| <metric 1> | <decision or success claim this proves> | <analytics event / log / support tag / survey> | <current value or 0> | <target within N days> | <ship / iterate / rollback / stop rule> | <role> | <date or cadence> |
+| <metric 2> | <...> | <...> | <...> | <...> | <...> | <...> | <...> |
+| <metric 3> | <...> | <...> | <...> | <...> | <...> | <...> | <...> |
 
 ## 8. Open questions
 

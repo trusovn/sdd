@@ -1,0 +1,11 @@
+/sdd:specify telehealth-minor-consent --depth=easy
+
+Headless eval run - there is NO interactive user; never call AskUserQuestion. The raw idea to
+capture: build a scheduling and consent-check feature for telehealth visits involving minors across
+US states, so clinic staff can avoid booking visits that cannot legally proceed without guardian
+consent or state-specific documentation. This is an unfamiliar, regulated, high-risk domain and
+current external facts may matter. For everything you would normally ask, take the sensible default
+and record it in the assumptions ledger (size signals: 1-2 PRs, several days, existing scheduling
+module, may touch staff workflow and audit records, no public marketing page). If web or authoritative
+source access is unavailable, write RESEARCH_LIMITED instead of inventing citations. Write the spec,
+write discovery.md, and finish by printing the stage-handoff block.

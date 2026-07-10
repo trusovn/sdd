@@ -25,11 +25,22 @@ A `tasks.json` with `slug: "_scaffold"` and `layer: scaffold` tasks comes from `
 The engine does **not** paste these into prompts — each agent (or the sequential runner) reads them itself, so there's no paraphrase drift:
 
 - `docs/features/<slug>/spec.md` — §5 acceptance criteria (the source of truth for what each test asserts).
-- `docs/features/<slug>/test-plan.md` — the AC→test map, if `plan-tests` ran. **For XS/S the plan is usually inline instead** — a `## Test plan` section in `spec.md` (per the size matrix); check both locations and read whichever exists.
+- `docs/features/<slug>/test-plan.md` — the AC→test map, Risk coverage, Measurement readiness, and Implementation checklist, if `plan-tests` ran. **For XS/S the plan is usually inline instead** — a `## Test plan` section in `spec.md` (per the size matrix); check both locations and read whichever exists.
 - `docs/features/<slug>/data-model.md` + the **staged** migration files under `docs/features/<slug>/migrations/` — the schema the code targets (a `layer: migration` task promotes them into the live `migrations/` tree; see «Staged migrations → promote» below).
 - `docs/features/<slug>/contracts/openapi.yaml` — the API contract handlers must match.
 - `docs/features/<slug>/sad.md` + Accepted `adr/` — the architecture and the locked decisions.
 - `docs/architecture-map.md` (from `survey`, if present) — the existing system's conventions the new code must match (module wiring, error handling, IDs, tests, migrations; **for a `ui` surface, §Frontend / UI foundation — the design system / components / tokens / styling to reuse**) + the closest precedent to copy (including the **closest UI precedent** for a new screen). Saves the agents re-discovering the patterns.
+
+## Test-plan checklist rows
+
+`plan-tests` may create risk / measurement checks after `tasks.json` already exists, so `implement` must bridge them into the run plan:
+
+- Read `## Implementation checklist` from `test-plan.md` or inline `spec.md ## Test plan`. Each row has `Check ID`, `Source row`, `Task hint`, `Closure type`, `Evidence required`, and `Status`.
+- Attach rows whose `Task hint` names an existing task id to that task's prompt (`checks: [...]`) alongside `acs`, `dod`, and `files_hint`.
+- If `Task hint` is `assign before implement`, assign the row to the most specific existing task before RED and say why. Prefer the task already touching the named source/event, module, contract, or UI surface.
+- If `Task hint` is `unassigned — update/split tasks before implement` for an executable pre-release closure type (`RED test` or `gate check`), stop and update/split `tasks.json` first; otherwise the check would become documentation only.
+- If a legacy plan has `Risk coverage` or `Measurement readiness` rows but no `Implementation checklist`, synthesize temporary `RISK-NN` / `MEAS-NN` checklist rows and assign them before RED. Do not let missing checklist structure skip release-quality work.
+- Closure types that are not pre-release executable (`rollout-monitoring`, `residual-risk decision`, `deferred seed`) still need named evidence in the implement handoff and review/ship materials; they are not tests to fake green.
 
 ## Staged migrations → promote before running
 

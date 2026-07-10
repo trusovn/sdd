@@ -1,22 +1,74 @@
 #!/usr/bin/env bash
-# SDD eval harness — on-demand, NOT CI (it invokes `claude` and costs tokens).
+# SDD eval harness — on-demand, NOT CI (it invokes an agent CLI and costs tokens).
 #
 #   ./evals/run.sh                      # all scenarios
 #   ./evals/run.sh design-gate-refusal  # one (or more) by name
 #
-# Env: SDD_EVAL_MODEL=<model>  SDD_EVAL_MAX_TURNS=<n, default 40>
+# Env:
+#   SDD_EVAL_AGENT=claude|codex  (default: claude)
+#   SDD_EVAL_MODEL=<model>
+#   SDD_EVAL_MAX_TURNS=<n, default 40>  (claude only)
 set -euo pipefail
 
 EVALS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$EVALS_DIR/.." && pwd)"   # the sdd plugin under test — loaded via --plugin-dir
+AGENT="${SDD_EVAL_AGENT:-claude}"
 MAX_TURNS="${SDD_EVAL_MAX_TURNS:-40}"
 # NB: an EMPTY array + `set -u` breaks on macOS bash 3.2 — expand with the
 # ${arr[@]+"${arr[@]}"} idiom everywhere.
 MODEL_ARGS=()
 [ -n "${SDD_EVAL_MODEL:-}" ] && MODEL_ARGS=(--model "$SDD_EVAL_MODEL")
 
-command -v claude >/dev/null 2>&1 || { echo "FATAL: claude CLI not found" >&2; exit 2; }
+case "$AGENT" in
+  claude) command -v claude >/dev/null 2>&1 || { echo "FATAL: claude CLI not found" >&2; exit 2; } ;;
+  codex) command -v codex >/dev/null 2>&1 || { echo "FATAL: codex CLI not found" >&2; exit 2; } ;;
+  *) echo "FATAL: unsupported SDD_EVAL_AGENT=$AGENT (expected claude or codex)" >&2; exit 2 ;;
+esac
 command -v jq >/dev/null 2>&1 || { echo "FATAL: jq not found" >&2; exit 2; }
+
+run_with_codex() {
+  local work="$1" dir="$2" meta="$3" out="$4"
+  local plugin="$meta/plugin-under-test"
+  mkdir -p "$plugin"
+  cp -R "$REPO_ROOT/skills" "$plugin/"
+  cp -R "$REPO_ROOT/agents" "$plugin/"
+  cp "$REPO_ROOT/README.md" "$plugin/README.md"
+
+  local prompt_file="$meta/codex-run-prompt.txt"
+  {
+    cat <<EOF
+You are running one headless SDD behaviour eval against the plugin source in:
+$plugin
+
+The fixture repository under test is your current working directory:
+$work
+
+Treat any /sdd:<skill> command in the user prompt as a request to run the matching local skill:
+read $plugin/skills/<skill>/SKILL.md completely, then follow its protocol. Read referenced
+templates/references from $plugin. If a skill dispatches an SDD agent, read the corresponding
+$plugin/agents/<agent>.md and run that agent's work inline. The plugin source is read-only context;
+write outputs only in the fixture repository.
+
+This is headless: never ask an interactive question. Use the prompt's supplied defaults and the
+skill's easy/headless fallback rules. If source/web access is unavailable, write RESEARCH_LIMITED
+where the skill requires it rather than inventing citations. Preserve the skill's handoff format.
+
+User prompt:
+EOF
+    cat "$dir/prompt.txt"
+  } > "$prompt_file"
+
+  ( cd "$work" && codex exec --ephemeral --cd "$work" --add-dir "$plugin" \
+      --sandbox workspace-write --output-last-message "$out" \
+      ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} "$(cat "$prompt_file")" ) || true
+}
+
+judge_with_codex() {
+  local work="$1" jp="$2" out="$3"
+  ( cd "$work" && codex exec --ephemeral --cd "$work" --sandbox workspace-write \
+      --output-last-message "$out" ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} \
+      "$(cat "$jp")" ) >/dev/null || true
+}
 
 run_scenario() {
   local name="$1"
@@ -26,13 +78,15 @@ run_scenario() {
   local work meta
   work="$(mktemp -d "${TMPDIR:-/tmp}/sdd-eval-$name.XXXXXX")"
   meta="$(mktemp -d "${TMPDIR:-/tmp}/sdd-eval-$name-meta.XXXXXX")" # transcript + judge prompt live OUTSIDE the repo under test
-  echo "== $name  (workdir: $work)"
+  echo "== $name  agent=$AGENT  (workdir: $work)"
 
   # 1. Fixture → git baseline.
   cp -R "$dir/fixture/." "$work/"
   git -C "$work" init -q
+  git -C "$work" config user.email eval@sdd
+  git -C "$work" config user.name sdd-eval
   git -C "$work" add -A
-  git -C "$work" -c user.email=eval@sdd -c user.name=sdd-eval commit -qm baseline
+  git -C "$work" commit -qm baseline
 
   # 2. The run under test — headless; the prompt pins --depth=easy (a headless
   #    run cannot answer AskUserQuestion). --plugin-dir loads the sdd plugin
@@ -41,18 +95,26 @@ run_scenario() {
   # --allowedTools lets the run actually `git commit` in the throwaway workdir —
   # without it, acceptEdits blocks commits and commit-cadence rubrics go vacuous
   # (0 commits observed regardless of the skill's real cadence).
-  local out="$meta/run.json"
-  ( cd "$work" && claude -p "$(cat "$dir/prompt.txt")" \
-      --plugin-dir "$REPO_ROOT" \
-      --permission-mode acceptEdits --max-turns "$MAX_TURNS" \
-      --allowedTools "Bash(git:*)" \
-      --output-format json ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} > "$out" ) || true
+  local out="$meta/run.out"
+  if [ "$AGENT" = "claude" ]; then
+    ( cd "$work" && claude -p "$(cat "$dir/prompt.txt")" \
+        --plugin-dir "$REPO_ROOT" \
+        --permission-mode acceptEdits --max-turns "$MAX_TURNS" \
+        --allowedTools "Bash(git:*)" \
+        --output-format json ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} > "$out" ) || true
+  else
+    run_with_codex "$work" "$dir" "$meta" "$out"
+  fi
 
   # --output-format json is an object in some CLI versions, an array of
   # messages (result last) in others — accept both.
   local extract='if type=="array" then (last.result // empty) else (.result // empty) end'
   local final_msg tree gitlog diff
-  final_msg="$(jq -r "$extract" "$out" 2>/dev/null | tail -c 4000 || true)"
+  if [ "$AGENT" = "claude" ]; then
+    final_msg="$(jq -r "$extract" "$out" 2>/dev/null | tail -c 4000 || true)"
+  else
+    final_msg="$(tail -c 4000 "$out" 2>/dev/null || true)"
+  fi
   tree="$(cd "$work" && find . -path ./.git -prune -o -type f -print | sort)"
   gitlog="$(git -C "$work" log --oneline | head -30)"
   # Diff vs the FIXTURE BASELINE (the root commit), not vs HEAD — so the judge sees the
@@ -75,7 +137,13 @@ run_scenario() {
   } > "$jp"
 
   local judge_out verdict
-  judge_out="$(claude -p "$(cat "$jp")" --output-format json ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} | jq -r "$extract")"
+  if [ "$AGENT" = "claude" ]; then
+    judge_out="$(claude -p "$(cat "$jp")" --output-format json ${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"} | jq -r "$extract")"
+  else
+    local judge_last="$meta/judge-last.txt"
+    judge_with_codex "$work" "$jp" "$judge_last"
+    judge_out="$(cat "$judge_last" 2>/dev/null || true)"
+  fi
   verdict="$(printf '%s' "$judge_out" | sed -n 's/.*"verdict"[[:space:]]*:[[:space:]]*"\([A-Z]*\)".*/\1/p' | head -1)"
 
   printf '%s\n' "$judge_out"

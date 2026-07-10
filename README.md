@@ -326,16 +326,17 @@ Model is chosen by the **kind of work**, not by taste:
 |---|---|---|---|
 | Judgment (spec, design, review, critique, ambiguity, strategy) | `opus` | `high` | specify, clarify, design, review · `reviewer` / `critic` / `devils-advocate` / `strategist` / `analyst` |
 | Execution (write tests, write code) | `sonnet` | `medium` → `high` on escalation | `test-author`, `implementer` |
-| Research / gathering (+ web) | `sonnet` | `medium` | `researcher` (competitive / adjacent-solution research) |
+| Research / gathering (+ web) | `sonnet` | `medium` | `researcher` (competitive / adjacent-solution research), `domain-investigator` (domain rules / authoritative-source discovery) |
 | Search / scan / derivation | `haiku` / `inherit` | `low` / `medium` | `explorer`; data-model, api, sequences, tasks |
 
-The nine agents (`agents/`): **explorer** (brownfield scan), **test-author** (failing tests),
+The ten agents (`agents/`): **explorer** (brownfield scan), **test-author** (failing tests),
 **implementer** (makes them pass), **reviewer** (independent review), **critic**
 (coherence critique), **devils-advocate** (ambiguity + failure-mode hunt), **researcher**
-(competitive / web research), **strategist** (three strategic approaches), **analyst**
-(multi-perspective review) — the read-only ones run in **clean isolated context** (fresh eyes) and
-emit only cited findings. The last three are the **ideation analyses**, dispatched by `specify` and
-gated by the depth dial (easy skips them; hard runs the full suite).
+(competitive / web research), **domain-investigator** (domain rules / authoritative-source
+discovery), **strategist** (three strategic approaches), **analyst** (multi-perspective review) —
+the read-only ones run in **clean isolated context** (fresh eyes) and emit only cited findings.
+The ideation analyses are dispatched by `specify` and gated by the depth dial (easy skips them;
+hard runs the full suite); `domain-investigator` runs only when the discovery gate fires.
 
 Two policy levers sit on top of the table. **`judgment_model`** (`.claude/sdd.local.md`;
 `opus | fable`) raises **all** judgment agents (`reviewer` / `critic` / `devils-advocate` /
@@ -485,7 +486,7 @@ skipped. The ones you're most likely to meet:
 .codex-plugin/    Codex CLI plugin manifest (+ .agents/plugins/marketplace.json — its self-marketplace)
 .cursor-plugin/   Cursor plugin manifest (skills/ + agents/ auto-discovered from the root)
 install.sh        Codex CLI / Cursor installer — copies the subtree, prefixes skill names, generates functional agents
-agents/           explorer, test-author, implementer, reviewer, critic, devils-advocate, researcher, strategist, analyst
+agents/           explorer, test-author, implementer, reviewer, critic, devils-advocate, researcher, domain-investigator, strategist, analyst
 scripts/          validate_plugin.py (CI gate: manifests + skill/agent frontmatter + the consistency invariants — links resolve, /sdd: form, handoff block, single-source taxonomy, no _shared orphans)
 skills/_shared/   canonical socratic-loop / critic / size-matrix / ask-style / interview-depth / diagram-presentation / surfaces / handoff / tool-adapters (referenced, not duplicated)
 skills/<name>/    SKILL.md spine + references/ (heavy detail) + templates/ (output scaffolds)

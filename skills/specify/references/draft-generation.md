@@ -6,8 +6,9 @@ The authoritative format for each section is the `<!-- instruction -->` comment 
 
 1. **`CONTEXT.md` `## Glossary`** — canonical for role names + domain terms. If anything contradicts it, the glossary wins.
 2. **The interview** (step 2 capture + deep-dive) — the problem, the trigger, success criteria, constraints.
-3. **Ideation output** (step 3, when the depth dial runs it — medium/hard) — the chosen approach + its rationale → §1 ¶3.
-4. **Channel outputs** (step 5) — reference-module patterns, doc/MCP/KB quotes → §1 ¶4 traceability only.
+3. **The `discovery.md` draft** (when the discovery gate fires, seeded by any pre-existing file) — domain facts, assumptions, edge cases, failure modes, risk register, and measurement seeds. Facts shape §1 Context and §3 Non-goals; assumptions/risks seed §6.1, §7, and §8. If it contains `RESEARCH_LIMITED`, carry the uncertainty visibly instead of converting it into an uncited fact.
+4. **Ideation output** (step 3, when the depth dial runs it — medium/hard) — the chosen approach + its rationale → §1 ¶3.
+5. **Channel outputs** (step 5) — reference-module patterns, doc/MCP/KB quotes → §1 ¶4 traceability only.
 
 ## §5 acceptance-criteria contract
 
@@ -38,9 +39,16 @@ The technical mapping for all of these lives in `api` (HTTP method/path/status, 
 
 The product-level sections must not name a **concrete technology** — a specific datastore, message broker, framework, or library. Those are `design` decisions. The old SDLC skill hard-coded a Go/Postgres regex (`Postgres|Redis|Kafka|JSONB`…); the stack-agnostic rule is: flag any proper-noun product/library name in the WHAT/WHY sections and move it to the design stage.
 
+## §7 product-measurement contract
+
+Draft §7 as the KPI table in [`../templates/spec.md`](../templates/spec.md). Use the interview success criteria, discovery measurement seeds, `strategist` outcome-metric seed, and failure signals from `devils-advocate`.
+
+Each KPI row requires: Metric, Why it matters, Source/event, Baseline, Target/timebox, Decision threshold, Owner, and When reviewed. The source/event must be something the team can actually observe after release (analytics event, log, support tag, survey, review ritual). The decision threshold must say what changes when the target is missed or met; "monitor" is not enough. `Baseline = 0` is valid only when the current baseline is genuinely zero. Any unknown, future-measured, or baseline-establishment-plan baseline (including "first N days establish baseline" even without the literal word `TBD`) is allowed only when the row names how it will be measured and §8 carries owner+due to establish it.
+
 ## Pre-write hygiene (before Socratic)
 
 - §4 US roles use CONTEXT glossary terms verbatim.
 - §3 Non-goals each carry a reason (no inventing).
 - §1 ¶3 states the committed approach without losing the vector.
 - §5 has ≥1 of each coverage type and 0 forbidden tokens (self-scan; the critic + regex are the backstop).
+- §7 has ≥3 KPI rows, with no blank source/event, owner, decision threshold, or review timing; any unknown or future-established baseline has a matching §8 owner+due.

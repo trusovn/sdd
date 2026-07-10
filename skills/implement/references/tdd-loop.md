@@ -4,11 +4,11 @@ Every task runs `SELECT → RED → GREEN → REFACTOR → GATE → COMMIT`. Thi
 
 ## SELECT
 
-Pick the next task whose `deps` are all `done`. In sequential mode that's the topo order; in parallel modes the orchestrator hands it out. Read the task body + its `acs` from `spec.md §5` + the relevant `test-plan.md` rows. Know, before writing anything, what observable outcome the test will assert.
+Pick the next task whose `deps` are all `done`. In sequential mode that's the topo order; in parallel modes the orchestrator hands it out. Read the task body + its `acs` from `spec.md §5` + the relevant `test-plan.md` rows. Also read any assigned Implementation checklist rows (`RISK-NN` / `MEAS-NN`) from the run-plan. Know, before writing anything, what observable outcome the AC test will assert and what evidence closes each assigned risk / measurement check.
 
 ## RED — write the failing test first
 
-1. Write the test(s) for this task's `acs` **before any production code**. Put them where the repo keeps tests for that layer (detected, not assumed).
+1. Write the test(s) for this task's `acs` **before any production code**. Put them where the repo keeps tests for that layer (detected, not assumed). For assigned checklist rows with closure type `RED test` or a testable `gate check`, write the smallest failing test that proves the mitigation, signal, or readiness check. For `rollout-monitoring`, `residual-risk decision`, or `deferred seed`, do not invent a fake red test; carry the row to GATE/handoff evidence.
 2. Run the unit command. Capture the output.
 3. **Classify the first run** — this is mandatory and must be stated aloud:
 
@@ -21,11 +21,11 @@ Pick the next task whose `deps` are all `done`. In sequential mode that's the to
 
 4. **Quote the failing line** (the assertion + expected-vs-actual, or the «undefined: X» line) before writing any production code. This is the proof that the test exercises the right thing.
 
-A task with only a NON-red integration test and no unit coverage cannot be driven by TDD locally — write the unit-level RED too, and let the integration RED land in CI (the proving-run pattern).
+A task with only a NON-red integration test and no unit coverage cannot be driven by TDD locally — write the unit-level RED too, and let the integration RED land in CI (the proving-run pattern). A checklist row that is NON-red still remains open until its evidence is recorded; NON-red is not closure.
 
 ## GREEN — minimal code to pass
 
-Write the **least** code that turns the quoted failing assertion green. No speculative generality, no unrelated edits, nothing outside the task's `files_hint`. Re-run the unit command; confirm the previously-quoted failure is now green and nothing else broke.
+Write the **least** code that turns the quoted failing assertion green and satisfies any assigned checklist test/readiness evidence. No speculative generality, no unrelated edits, nothing outside the task's `files_hint`. Re-run the unit command; confirm the previously-quoted failure is now green and nothing else broke.
 
 ## REFACTOR — clean while staying green
 
@@ -42,6 +42,16 @@ Run, per the detected commands + settings:
 
 Any hard-gate failure (unit red, or integration red when it ran, or lint/vet errors) → the task is not done. Fix, or escalate (see [`escalation.md`](./escalation.md)).
 
+For assigned Implementation checklist rows, record closure evidence before the task is done:
+
+- `RED test` — test path + command + red-to-green result.
+- `gate check` — command or artifact proving the instrumentation/report/source can be produced.
+- `release-readiness` — release-gate evidence path or owner-backed manual review item.
+- `rollout-monitoring` — signal, threshold, owner, and review timing carried into PR/changelog evidence.
+- `residual-risk decision` / `deferred seed` — owner, rationale, and revisit/review timing.
+
+If a row cannot be closed and its closure type requires pre-release evidence, the task is blocked; split/update the task or escalate instead of marking it done.
+
 ## COMMIT — task-scoped, traceable
 
 When `auto_commit: per_task`, commit only this task's files with a message like:
@@ -54,10 +64,12 @@ When `auto_commit: per_task`, commit only this task's files with a message like:
 SDD-Task: T3
 SDD-AC: AC-02
 SDD-AC: AC-04
+SDD-Check: RISK-01
+SDD-Check: MEAS-01
 ```
 
-One `SDD-AC` trailer per AC the task satisfied; the `SDD-Task` trailer ties the commit to `tasks.json`. Then mark the task `done` in `tracker.md`. (`per_phase` batches a phase's tasks into one commit; `off` leaves committing to the user but still updates the tracker.)
+One `SDD-AC` trailer per AC the task satisfied; one `SDD-Check` trailer per Implementation checklist row the commit closes; the `SDD-Task` trailer ties the commit to `tasks.json`. Then mark the task `done` in `tracker.md`. (`per_phase` batches a phase's tasks into one commit; `off` leaves committing to the user but still updates the tracker.)
 
-**Compile-coupled lane exception.** Tasks in one compile-coupled lane (a shared-contract change + its implementer(s), marked by `tasks` via the shared contract file in `files_hint`) cannot each be committed green alone — the contract change breaks every implementer at compile time. They run **one shared GATE and one commit**: the commit carries an `SDD-Task` trailer **per task** and all of their `SDD-AC` trailers together, and the body names the coupling (e.g. «compile-coupled: T3 interface change + T4 implementation»). This is a sanctioned exception to task-scoped commits, not a license to batch unrelated tasks.
+**Compile-coupled lane exception.** Tasks in one compile-coupled lane (a shared-contract change + its implementer(s), marked by `tasks` via the shared contract file in `files_hint`) cannot each be committed green alone — the contract change breaks every implementer at compile time. They run **one shared GATE and one commit**: the commit carries an `SDD-Task` trailer **per task**, all of their `SDD-AC` trailers, and any `SDD-Check` trailers together, and the body names the coupling (e.g. «compile-coupled: T3 interface change + T4 implementation»). This is a sanctioned exception to task-scoped commits, not a license to batch unrelated tasks.
 
 In parallel modes the **lead serializes commits in dependency order** even though the work happened concurrently — the history stays linear and bisectable.

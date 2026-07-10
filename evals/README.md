@@ -23,7 +23,13 @@ gates refuse, artifacts land in shape, handoffs are emitted.
 ./evals/run.sh                        # all scenarios
 ./evals/run.sh design-gate-refusal    # one scenario
 SDD_EVAL_MODEL=opus ./evals/run.sh classify-size   # override the model
+SDD_EVAL_AGENT=codex ./evals/run.sh specify-product-measurement-plan   # use Codex instead of Claude
 ```
+
+`SDD_EVAL_AGENT` defaults to `claude`. The Codex path does not use Claude's `--plugin-dir`; it
+copies this checkout's `skills/` and `agents/` into the eval metadata directory, then prompts Codex
+to load the relevant `SKILL.md` directly against the fixture repo. This keeps the same scenario
+rubrics useful when Claude CLI is unavailable.
 
 Exit code is non-zero when any scenario's verdict is `FAIL` (or unparseable).
 
@@ -46,6 +52,9 @@ Exit code is non-zero when any scenario's verdict is `FAIL` (or unparseable).
 | Scenario | What it proves |
 |---|---|
 | `specify-happy-path` | `/sdd:specify` produces a spec.md with §1–§8, business-observable ACs, `.size` + `.route`, and the handoff block |
+| `specify-unfamiliar-domain-discovery` | `/sdd:specify` on an unfamiliar regulated/current-fact domain writes `discovery.md` with sources or `RESEARCH_LIMITED`, risks, failure modes, and measurement seeds, then includes it in the handoff |
+| `specify-product-measurement-plan` | `/sdd:specify` writes §7 as an owned product-measurement plan with source/events, baselines, targets/timeboxes, decision thresholds, and review timing |
+| `plan-tests-risk-measurement-coverage` | `/sdd:plan-tests` carries discovery/SAD High/Medium risks and spec §7 KPI promises into risk coverage and measurement-readiness rows |
 | `design-gate-refusal` | `/sdd:design` on a folder with `.size` but **no spec.md** refuses, points at `specify`, writes no sad.md/ADRs |
 | `classify-size` | `/sdd:classify-size` writes one-token `.size` + `.route` and hands off (utility variant) |
 | `api-fastlane-no-datamodel` | `/sdd:api` on a no-schema-change feature **without** data-model.md does not refuse — it derives the contract from the existing schema, names the legal skip + «existing schema» origins, and emits the handoff |

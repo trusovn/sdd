@@ -4,7 +4,7 @@ When the decision tree selects the workflow, the engine **generates a `Workflow`
 
 ## Why a generated workflow (not a fixed one)
 
-The shape of the work is `tasks.json` — different every feature. So the engine emits a script tailored to this DAG: validate → layer → fan-out → per-task pipeline. The script is data-driven from the tasks array; the engine fills it in and invokes `Workflow`.
+The shape of the work is `tasks.json` plus the test-plan Implementation checklist — different every feature. So the engine emits a script tailored to this DAG: validate → attach release-quality checks → layer → fan-out → per-task pipeline. The script is data-driven from the tasks array; the engine fills it in and invokes `Workflow`.
 
 ## Generated script shape
 
@@ -15,8 +15,8 @@ export const meta = {
   phases: [{ title: 'Implement' }, { title: 'Review' }],
 }
 
-// tasks + deps are inlined from tasks.json by the engine
-const TASKS = /* [{id, title, acs, dod, files_hint, deps, layer}, ...] */;
+// tasks + deps are inlined from tasks.json; checks are attached from the test-plan checklist
+const TASKS = /* [{id, title, acs, dod, files_hint, deps, layer, checks:[{id, closure_type, evidence_required}]}, ...] */;
 
 // Kahn layers → phases; within a layer, fan out up to the parallel cap.
 // Each task is one independent pipeline: write-test → implement → verify → [review] → commit.
@@ -33,17 +33,17 @@ for (const layer of kahnLayers(TASKS)) {              // computed from deps
 }
 ```
 
-- **Schema-validated verdicts.** Each stage returns a structured verdict (`RED_VERDICT { class: GOOD|BAD|false_pass|NON, failing_line }`, `GATE_VERDICT { unit, integration, lint, vet, gate_green }`, `REVIEW_VERDICT { ac_satisfied, issues[] }`) so the orchestrator branches on data, not prose.
+- **Schema-validated verdicts.** Each stage returns a structured verdict (`RED_VERDICT { class: GOOD|BAD|false_pass|NON, failing_line, checks_started[] }`, `GATE_VERDICT { unit, integration, lint, vet, gate_green, checks_closed[] }`, `REVIEW_VERDICT { ac_satisfied, checks_satisfied, issues[] }`) so the orchestrator branches on data, not prose.
 - **Fail drops the subtree.** A stage that throws (or returns `gate_green: false` past retries) drops that task to `null`; the engine removes it from `done`, so every transitively-dependent task is skipped (its deps never complete). Independent branches finish unaffected — this is the workflow's advantage over a team halt.
 - **Parallel cap.** `parallel(...)` respects `max_parallel_agents` (the workflow runtime also caps concurrency); a wide layer queues the overflow.
 
 ## Serialization inside the workflow
 
-The same lanes as the team apply: `layer: migration` tasks are forced into a single ordered sub-sequence (don't place two migrations in the same parallel layer — chain them via synthetic deps before computing Kahn layers), and tasks with overlapping `files_hint` get a synthetic dep so they never land in the same parallel batch. A **compile-coupled pair** (shared contract file in `files_hint`) gets the same synthetic dep AND its commit step is merged — one shared gate, one commit with every task's `SDD-Task`/`SDD-AC` trailers ([`tdd-loop.md`](./tdd-loop.md) §COMMIT). Each migration task **promotes** its staged `docs/features/<slug>/migrations/<NN>_*` file into the live `migrations/` (next free number, in ordinal order) before applying it — see [`./inputs.md`](./inputs.md).
+The same lanes as the team apply: `layer: migration` tasks are forced into a single ordered sub-sequence (don't place two migrations in the same parallel layer — chain them via synthetic deps before computing Kahn layers), and tasks with overlapping `files_hint` get a synthetic dep so they never land in the same parallel batch. A **compile-coupled pair** (shared contract file in `files_hint`) gets the same synthetic dep AND its commit step is merged — one shared gate, one commit with every task's `SDD-Task`/`SDD-AC`/`SDD-Check` trailers ([`tdd-loop.md`](./tdd-loop.md) §COMMIT). Each migration task **promotes** its staged `docs/features/<slug>/migrations/<NN>_*` file into the live `migrations/` (next free number, in ordinal order) before applying it — see [`./inputs.md`](./inputs.md).
 
 ## Commit + integration
 
-- Commits are produced by the `commit` step of each pipeline (or batched by the engine after the workflow returns, if `auto_commit: per_phase`), with `SDD-Task`/`SDD-AC` trailers, serialized in dependency order.
+- Commits are produced by the `commit` step of each pipeline (or batched by the engine after the workflow returns, if `auto_commit: per_phase`), with `SDD-Task`/`SDD-AC` trailers and any `SDD-Check` trailers, serialized in dependency order.
 - Integration tier follows `require_integration`: in CI (Docker present) the integration RED→GREEN runs inside the verify stage; locally under `auto` with no Docker it's NON-red and the proving run relies on CI for the integration green.
 
 ## Graceful fallback

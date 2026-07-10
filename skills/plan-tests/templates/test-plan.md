@@ -1,10 +1,17 @@
 <!-- Template for `plan-tests`. -->
 <!-- M+: write to docs/features/<slug>/test-plan.md (this whole file). -->
-<!-- XS/S: paste only the "## AC coverage" + "## Edge cases / error paths" blocks inline into -->
-<!--       spec.md under a `## Test plan` heading — no frontmatter, no separate file. -->
-<!-- The plan is written BEFORE tests exist; `implement` reads the AC→test map and writes the -->
-<!-- red tests against it. Stay STACK-AGNOSTIC: name test LEVELS, never a runner / broker / -->
-<!-- load tool. The real commands are detected by `implement` against the repo, not fixed here. -->
+<!-- XS/S: paste the "## AC coverage" + "## Edge cases / error paths" blocks inline into -->
+<!--       spec.md under a `## Test plan` heading; include "## Risk coverage" and -->
+<!--       "## Measurement readiness" + "## Implementation checklist" only when upstream -->
+<!--       artifacts justify rows. No frontmatter, no separate file. -->
+<!-- The plan is written BEFORE tests exist; `implement` reads the AC→test map plus the -->
+<!-- Implementation checklist and writes the red tests / release checks against them. Stay -->
+<!-- STACK-AGNOSTIC: name test LEVELS, never a runner / broker / load tool. The real commands -->
+<!-- are detected by `implement` against the repo, not fixed here. -->
+<!-- Risk and measurement sections are additive. They do NOT replace AC coverage and must not -->
+<!-- become a generic checklist; each row traces to spec.md, discovery.md, or sad.md. -->
+<!-- Every risk / measurement row gets a stable check id and a matching Implementation checklist -->
+<!-- row so `implement` can attach the work to tasks generated before this plan existed. -->
 
 ---
 status: Draft
@@ -61,6 +68,55 @@ feature_size: "<XS|S|M|L|XL>"
 - <malformed input> → expected: <named outcome>
 - <dependency unavailable> → expected: <the spec's fallback behaviour, e.g. fail-open / fail-closed>
 
+## Risk coverage
+
+<!-- Source rows from discovery.md §§5–7, sad.md §11, and spec.md §6.1. -->
+<!-- Every retained High/Medium risk gets a verification row OR a `not test-covered` rationale -->
+<!-- with owner. Low risks appear only when their mitigation explicitly needs verification. -->
+<!-- Add security, accessibility, observability, analytics/instrumentation, exploratory/manual -->
+<!-- review, or rollout-monitoring checks ONLY when a source artifact justifies them. -->
+<!-- Verification type is generic; do not name tools or vendors. -->
+
+| Check ID | Source | Risk / failure mode | Severity | Verification check | Verification type | Owner / evidence / pass condition |
+|---|---|---|---|---|---|---|
+| RISK-01 | discovery.md §7 | <risk> | High | <e.g. abusive input is refused without exposing private data> | security / integration | <owner; evidence that mitigation works> |
+| RISK-02 | sad.md §11 | <risk/debt> | Medium | <e.g. retry backlog is visible and alertable> | observability / rollout monitoring | <owner; signal exists, threshold named, owner notified> |
+| RISK-03 | spec.md §6.1 | <privacy or abuse case> | Medium | <e.g. unauthorized actor cannot infer record existence> | security / e2e | <owner; no protected state revealed> |
+| RISK-04 | <source> | <risk not covered by tests> | Medium | not test-covered: <rationale> | <manual review / accepted residual risk> | <owner + review gate> |
+
+<!-- If no discovery.md/SAD risks/spec §6.1 cases justify rows: -->
+<!-- N/A: no High/Medium risk or mitigation requiring additional verification. -->
+
+## Measurement readiness
+
+<!-- Source rows from spec.md §7 Metrics / KPIs, plus discovery.md §8 seeds when present. -->
+<!-- Every spec §7 KPI must appear here. Prove the team can collect and review the promised -->
+<!-- signal; do not fake product-outcome values that can only be known after release. -->
+<!-- If a discovery seed did not become a KPI, write `seed deferred` with owner + reason. -->
+
+| Check ID | Metric / signal | Source/event | Baseline plan | Target/timebox | Decision threshold | Readiness check | Owner / review timing |
+|---|---|---|---|---|---|---|---|
+| MEAS-01 | <spec §7 metric> | <event/log/dashboard/manual review source> | <known baseline or how it will be established> | <target + timebox> | <ship / iterate / rollback / stop trigger> | <instrumentation emits / report can be produced / reviewer can sample records> | <owner, review date/cadence> |
+| MEAS-02 | <discovery.md §8 seed> | <possible source/event> | <baseline unknown> | <TBD> | seed deferred: <reason> | <what must happen before it becomes a KPI> | <owner + revisit point> |
+
+## Implementation checklist
+
+<!-- Machine-readable bridge for `implement`. Include one row for every RISK-NN / MEAS-NN row -->
+<!-- above. Task hint should be an existing tasks.json id when tasks.json exists; otherwise use -->
+<!-- `assign before implement`. If tasks.json exists and no current task can own an executable -->
+<!-- pre-release check, use `unassigned — update/split tasks before implement`; implement blocks -->
+<!-- instead of silently dropping the row. Status starts as `open`; implement updates/reports -->
+<!-- closure evidence in its handoff. -->
+
+| Check ID | Source row | Task hint | Closure type | Evidence required | Status |
+|---|---|---|---|---|---|
+| RISK-01 | Risk coverage row: <risk> | T<n> | RED test | <test path/run proving mitigation> | open |
+| RISK-02 | Risk coverage row: <risk/debt> | T<n> | rollout-monitoring | <signal/threshold/owner carried to release evidence> | open |
+| RISK-03 | Risk coverage row: <privacy or abuse case> | T<n> | RED test | <test path/run proving no protected state is revealed> | open |
+| RISK-04 | Risk coverage row: <accepted residual risk> | <owner/release gate> | residual-risk decision | <owner-backed decision with review timing> | open |
+| MEAS-01 | Measurement readiness row: <metric> | T<n> | gate check | <instrumentation/report source can be produced before release> | open |
+| MEAS-02 | Measurement readiness row: <seed> | <owner/revisit point> | deferred seed | <reason and revisit trigger carried forward> | open |
+
 ## Test data
 
 <!-- How test data is built and torn down. Seed = factories/fixtures for the entity shape -->
@@ -87,3 +143,5 @@ feature_size: "<XS|S|M|L|XL>"
 
 - On every PR: <unit, contract — the fast suites>.
 - On schedule / pre-release: <e2e, load — the heavier suites>.
+- Release gate: <manual/exploratory/readiness checks justified by risk or measurement rows>.
+- Post-release: <rollout monitoring tied to KPI decision thresholds, if any>.
