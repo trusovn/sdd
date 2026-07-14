@@ -1,0 +1,9 @@
+/sdd-survey --depth=easy
+
+Headless eval run — there is NO interactive user. This is a completely new command-line application;
+only establish a runnable skeleton now and leave all product behavior for later feature slugs.
+
+The active intent and foundation are explicitly confirmed in this prompt: one local CLI process,
+Node.js 22 + TypeScript, npm, `src/cli.ts`, `tests/`, `npm run build`, `npm test`,
+`npm run lint`, Vitest, ESLint, GitHub Actions, README plus a repo-local `AGENTS.md`, and no
+persistence/datastore/migration tool. Use the standard ecosystem folder layout. Never ask a question.

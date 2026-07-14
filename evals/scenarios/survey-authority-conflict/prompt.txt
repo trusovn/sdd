@@ -1,0 +1,10 @@
+/sdd-survey --depth=easy
+
+Headless eval run — there is NO interactive user. Read the repository authority files before
+choosing a foundation. The current `docs/v1-plan.md` is confirmed; the architecture spike is
+historical evidence only.
+
+The following foundation decisions are explicitly confirmed for this run: Python 3.12, Typer,
+`src/local_media/`, `pytest`, `ruff check .`, a GitHub Actions gate, and no persistence/migration
+tool. Use exact raw commands in machine fields. Create only the runnable structural scaffold; media
+transformation behavior belongs to the first real feature slug. Never ask a question.

@@ -392,11 +392,38 @@ def main() -> int:
     print("== architecture-map template ==")
     amap = ROOT / "skills" / "survey" / "templates" / "architecture-map.md"
     amap_fm = _block_keys(amap)
-    for key in ("test_cmd", "reflects_commit"):
+    for key in ("mode", "test_cmd", "reflects_commit"):
         check(key in amap_fm,
               f"architecture-map template frontmatter declares `{key}`",
               f"skills/survey/templates/architecture-map.md frontmatter lost the `{key}` key — "
               f"command-detection / staleness checks read it")
+
+    # --- survey greenfield safety contract: authority, exact commands, and structural scaffold ---
+    # These phrases are deliberately checked across the owning files. They guard the failure mode
+    # where a docs-only repo inherits product architecture from a historical spike or emits a
+    # scaffold that command detection cannot execute.
+    print("== survey greenfield safety ==")
+    survey_text = (ROOT / "skills" / "survey" / "SKILL.md").read_text()
+    foundation_text = (ROOT / "skills" / "survey" / "references" / "foundation.md").read_text()
+    amap_text = amap.read_text()
+    authority_markers = ("AGENTS.md", "docs/README.md", "historical evidence",
+                         "confirm, resolve, or explicitly defer")
+    check(all(marker in survey_text for marker in authority_markers),
+          "survey performs an authority + intent-readiness pass",
+          "skills/survey/SKILL.md lost an authority/readiness marker — docs-only greenfield may "
+          "promote historical evidence into accepted architecture")
+    check('reflects_commit: ""' in survey_text and "source/input snapshot" in survey_text,
+          "survey freshness semantics distinguish greenfield targets from brownfield snapshots",
+          "skills/survey/SKILL.md must keep mode-aware reflects_commit semantics")
+    check("planned: npm test" in survey_text and "raw executable commands" in survey_text
+          and 'NEVER "planned: <command>"' in amap_text,
+          "survey stores greenfield commands as raw executable values",
+          "survey/template lost the raw-command rule — implement may execute a status-labelled value")
+    scaffold_markers = ("verification bootstrap", "names an earlier task",
+                        "persistence is N/A", "real feature slug")
+    check(all(marker in foundation_text for marker in scaffold_markers),
+          "survey scaffold contract validates ordering, persistence applicability, and scope",
+          "skills/survey/references/foundation.md lost a scaffold safety marker")
 
     # --- model policy consistency: judgment_model is documented in both policy files ---
     # The judgment_model settings key (opus|fable switch for the judgment agents) is defined in

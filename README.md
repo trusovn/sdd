@@ -76,14 +76,15 @@ The flow is a straight line: **each stage writes a file the next one reads.** Ru
 (the diagram + table are just below).
 
 ```text
-/sdd-survey                         ← once per repo: map an existing codebase, OR bootstrap an empty one
+/sdd-survey                         ← establish the repo map; refresh on drift/after greenfield scaffold
 /sdd-specify checkout-discounts     ← interviews you, writes the spec (you don't bring one)
 /sdd-design … → /sdd-implement … → /sdd-review … → /sdd-ship
 ```
 
-Two things to know up front: **`survey` runs once per repo** — on an existing codebase it maps the
+Two things to know up front: **`survey` anchors each repo** — on an existing codebase it maps the
 current architecture to `docs/architecture-map.md` (every later stage reads it); on an empty repo it
-runs a short foundation session and scaffolds the skeleton ([detail below](#where-we-study-the-codebase--hold-the-current-architecture)).
+runs an authority-aware foundation session and plans the structural skeleton, then runs again after
+that skeleton is materialized ([detail below](#where-we-study-the-codebase--hold-the-current-architecture)).
 And **`specify` *creates* the spec** from a short interview — you bring the idea, not the document.
 
 From there you walk the backbone in order. Each step reads the previous step's file and
@@ -120,7 +121,7 @@ after the code is written.
 ```mermaid
 flowchart LR
     IV[interview<br/>optional] -.-> S
-    SV[survey<br/>once per repo] --> S
+    SV[survey<br/>anchor + refresh] --> S
     subgraph backbone["BACKBONE — run in order"]
         S[specify] --> CL[clarify] --> D[design] --> SQ[sequences] --> DM[data-model] --> API[api] --> T[tasks] --> PT[plan-tests] --> IM[implement]
     end
@@ -135,11 +136,11 @@ flowchart LR
     SH --> done([shipped: PR + changelog])
 ```
 
-### Step 0 — survey (once per repo, before the backbone)
+### Step 0 — survey (before the backbone; refresh on drift/materialization)
 
 | # | Skill | What it does | Reads → Produces |
 |---|---|---|---|
-| 0 | **survey** | Existing repo → scans once, persists the current architecture. Empty repo → level-adaptive foundation session → fixes the foundation + emits a scaffold `tasks.json` for `implement`. | the repo → `docs/architecture-map.md` (+ scaffold `tasks.json` on greenfield) |
+| 0 | **survey** | Existing repo → scans and persists the current architecture. Empty/docs-only repo → classifies current vs historical authority, confirms foundation readiness, and emits a structural scaffold `tasks.json`; rerun after materialization. | the repo → `docs/architecture-map.md` (+ scaffold `tasks.json` on greenfield) |
 
 ### Backbone — the straight line (run in order)
 
@@ -250,7 +251,7 @@ validates each acceptance criterion with you, and runs a clean-context critic be
 
 ## Where we study the codebase / hold the current architecture
 
-The existing system is studied **once, in `survey`** (Step 0), which persists
+The existing system is studied **centrally, in `survey`** (Step 0), which persists
 `docs/architecture-map.md` — the current architecture: module layout, layering, datastores,
 conventions, and a C4 of what exists. That map is the single source of "what's already here":
 
@@ -262,18 +263,19 @@ conventions, and a C4 of what exists. That map is the single source of "what's a
 - **`data-model`** and **`implement`** read it for the persistence + wiring conventions the new
   code must follow, instead of each re-discovering them.
 
-So you don't re-open "what's the current architecture?" at every stage — `survey` answers it once
-and the map carries it. Refresh the map (`survey` again) when the repo has drifted past the
+So you don't re-open "what's the current architecture?" at every stage — `survey` answers it and
+the map carries it. Refresh the map (`survey` again) when the repo has drifted past the
 `reflects_commit` it records. In `design`, decisions expensive to reverse cross a blast-radius
 gate and become ADRs.
 
 **On an empty project there's no current architecture to study — so `survey` establishes one.**
-Its greenfield mode gauges how you want to engage, then picks the stack / structure / data approach
-/ conventions with you (defaults-heavy), fixes them as the foundation (the same map, marked
-`mode: greenfield-bootstrap`, + foundational ADRs for the irreversible choices), and emits a
-scaffold `tasks.json`. `implement` then materializes the skeleton — anchored on a smoke test
-(«builds + boots + the test and migration tooling run») rather than per-folder TDD. After that the
-repo is real and the per-feature flow builds into it normally.
+It first reads repo/document authority maps, keeps historical research as evidence only, and stops
+if an architecture-bearing active plan is explicitly missing. Once intent is confirmed, greenfield
+mode picks the stack / structure / applicable data approach / conventions with you (defaults-heavy),
+records raw commands and decision traceability in `mode: greenfield-bootstrap`, and emits a
+**structural-only** scaffold `tasks.json`. `implement` materializes the package, minimal boot/help,
+verification gate, CI, and rules; product behavior starts under a real feature slug. Run `survey`
+again afterward to switch the target map to a current-code snapshot, then start feature work.
 
 ## The roadmap (the portfolio layer)
 
@@ -416,7 +418,7 @@ the start (here `checkout-discounts`). It becomes the folder every artifact land
 so use the **same slug at every stage**.
 
 ```text
-/sdd-survey                             # once per repo: map the current architecture
+/sdd-survey                             # establish/refresh the repository architecture map
 /sdd-specify       checkout-discounts   # interview → spec (reads the architecture map)
 /sdd-clarify       checkout-discounts
 /sdd-design        checkout-discounts

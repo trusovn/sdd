@@ -2,23 +2,26 @@
 status: current
 mode: current            # current (brownfield scan) | greenfield-bootstrap (target foundation)
 updated_at: "<YYYY-MM-DD>"
-reflects_commit: "<git short sha this map reflects>"
-# machine-readable keys — filled by survey from the explorer's findings; "" = unknown, NEVER guessed.
+reflects_commit: "<brownfield source/input snapshot; greenfield-bootstrap stays empty until materialized>"
+# machine-readable keys — brownfield: exact discovered values; greenfield: exact decided values.
+# Commands are consumed verbatim: use a raw command or "", NEVER "planned: <command>"/status prose.
 # implement's command-detection cascade reads test_cmd/lint_cmd right after the settings override.
 language: ""             # primary language/runtime, e.g. "go 1.22"
-build_cmd: ""            # the command that builds the repo
-test_cmd: ""             # unit-test command the repo actually uses
-lint_cmd: ""             # lint command the repo actually uses
-migration_tool: ""       # e.g. "golang-migrate", "alembic", "prisma migrate"
-frontend: ""             # "" = no frontend; else the framework/kit, e.g. "react + tailwind"
+build_cmd: ""            # exact build command; in greenfield S1 makes it runnable
+test_cmd: ""             # exact unit-test command; in greenfield S1 makes it runnable
+lint_cmd: ""             # exact lint command; in greenfield S1 makes it runnable
+migration_tool: ""       # "" = N/A/undecided; else exact tool, e.g. "alembic"
+frontend: ""             # "" = none/undecided; else framework/kit, e.g. "react + tailwind"
 ---
 
 # Architecture map — <repo name>
 
-> The **current** architecture (what exists today), produced by `survey` and read by
-> specify / design / data-model / implement. Refresh with `survey` when the repo drifts past
-> `reflects_commit`. This is generated; a hand-maintained `docs/architecture.md`, if present, is
-> authoritative and reconciled below — not replaced.
+> Produced by `survey` and read by specify / design / data-model / implement. In `mode: current`
+> this records what exists at the `reflects_commit` source snapshot. In
+> `mode: greenfield-bootstrap` it records a confirmed **target foundation**, commands are exact but
+> not runnable until scaffold task S1, and `reflects_commit` stays empty until materialization.
+> This is generated; authored current architecture/intent documents are reconciled below, never
+> replaced.
 
 ## Stack
 
@@ -26,15 +29,17 @@ frontend: ""             # "" = no frontend; else the framework/kit, e.g. "react
 
 - Language / runtime: <…> (`file`)
 - Frameworks: <…>
-- Build / test / lint: <commands the repo uses — feeds implement's detection>
+- Build / test / lint: <raw exact commands — discovered in current mode; decided for S1 in greenfield>
 
-## C4 — system as it is
+## C4 — system boundary
 
-<!-- instruction: a C4 Context + Container of WHAT EXISTS (not a target design). Real names. -->
+<!-- instruction: current mode = WHAT EXISTS. greenfield-bootstrap = only the CONFIRMED target
+foundation. Every target container/store must resolve through the inventory/datastore tables to an
+FD id in §Foundation decision record. Never source a target from historical-only material. -->
 
 ```mermaid
 C4Container
-    title Current containers — <repo>
+    title <Current containers | Confirmed target foundation> — <repo>
     Person(user, "<actor>", "<role>")
     Container(mod_a, "<module>", "<tech>", "<responsibility>")
     ContainerDb(store, "<datastore>", "<engine>", "<what it holds>")
@@ -46,9 +51,9 @@ C4Container
 
 <!-- instruction: one row per top-level module/package, with its layers + where it's wired. -->
 
-| Module | Path | Layers | Wired at | Responsibility |
-|---|---|---|---|---|
-| <name> | `<path>` | domain/app/infra/ports | `<file:line>` | <one line> |
+| Module | Path | Layers | Wired at | Responsibility | Evidence / decision source |
+|---|---|---|---|---|---|
+| <name> | `<path>` | domain/app/infra/ports | `<file:line or confirmed target composition root>` | <one line> | `<file:line or FD-n>` |
 
 ## Conventions (cited — the rules a new feature must match)
 
@@ -66,8 +71,20 @@ implement must conform to. -->
 
 ## Datastores
 
-| Store | Engine | Accessed via | Notes |
+| Store | Engine | Accessed via | Notes | Evidence / decision source |
+|---|---|---|---|---|
+
+## Foundation decision record
+
+<!-- instruction: greenfield-bootstrap only. One row per explicit foundation decision. `Source`
+is either an active/current document citation or `foundation interview, confirmed YYYY-MM-DD`.
+Historical evidence may appear in Notes as an alternative considered, never as Source. Every target
+container/module, datastore, and Accepted foundational ADR cites at least one FD id. In current mode,
+replace this section with an N/A marker explaining that brownfield uses file:line evidence. -->
+
+| ID | Decision | Source | Status / notes |
 |---|---|---|---|
+| FD-1 | <confirmed foundation decision> | `<active-doc:line>` or foundation interview, confirmed <date> | Confirmed |
 
 ## Frontend / UI foundation
 
@@ -97,7 +114,8 @@ forbids edits, an in-flight migration, a deprecated pattern. Feeds specify §2 /
 
 - <constraint / debt> — <impact on new work>
 
-## Reconciliation with the authored architecture doc
+## Reconciliation with current authority / authored architecture
 
-<!-- instruction: if docs/architecture.md (or similar) exists, note alignment + any drift found.
-If none, say "no authored architecture doc; this map is the current reference." -->
+<!-- instruction: list the authority entry points read; classify linked docs as current/accepted,
+historical evidence, or unclear; note alignment + drift. If none exist, say the foundation interview
+is the active source (greenfield) or code is the current evidence (brownfield). -->
