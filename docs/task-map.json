@@ -1,0 +1,1658 @@
+{
+  "schema_version": "1.0",
+  "project": "SDD implementation evidence and contract synchronization",
+  "plan_path": "docs/project-plan.md",
+  "capabilities": [
+    {
+      "id": "CAP-001",
+      "name": "Readiness and ownership",
+      "outcome": "An invocation starts or resumes only with clear authority, capabilities, dependencies, and safely attributable changes.",
+      "flows": [
+        "FLOW-001",
+        "FLOW-004"
+      ]
+    },
+    {
+      "id": "CAP-002",
+      "name": "Meaningful evidence routes",
+      "outcome": "Changed, existing, refactoring, and nonbehavioral work receive evidence that rejects credible wrong outcomes without fabricated RED.",
+      "flows": [
+        "FLOW-002"
+      ]
+    },
+    {
+      "id": "CAP-003",
+      "name": "Actual capabilities and progressive verification",
+      "outcome": "Checks exercise the approved boundary using its actual prerequisites, with required and unavailable evidence distinguished.",
+      "flows": [
+        "FLOW-001",
+        "FLOW-002",
+        "FLOW-005"
+      ]
+    },
+    {
+      "id": "CAP-004",
+      "name": "Independent review and registry closure",
+      "outcome": "Applicable review and serialized registry synchronization finish before task closure; author claims remain independently checkable.",
+      "flows": [
+        "FLOW-002",
+        "FLOW-004",
+        "FLOW-005"
+      ]
+    },
+    {
+      "id": "CAP-005",
+      "name": "Safe recovery and invariant corrections",
+      "outcome": "Failures preserve owner work and prior tasks; corrections retain findings and receive fresh required review.",
+      "flows": [
+        "FLOW-004"
+      ]
+    },
+    {
+      "id": "CAP-006",
+      "name": "Historical observations and review handoff",
+      "outcome": "Each recordable invocation preserves observations and exact change identity under the existing commit policy, then names independent feature-review obligations.",
+      "flows": [
+        "FLOW-003",
+        "FLOW-004"
+      ]
+    },
+    {
+      "id": "CAP-007",
+      "name": "Observable extension evaluation",
+      "outcome": "Focused fixtures and rubrics expose behavioral outcomes, with structural, live, and real parallel-host coverage reported separately.",
+      "flows": [
+        "FLOW-006"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-001",
+      "name": "Task and repository authority",
+      "kind": "persisted",
+      "source_of_truth": "Owner-approved consumer tasks.json/DAG, task markdown, AC/check IDs, test plan, repository instructions, accepted ADRs, and staged migration design history.",
+      "producer": "Existing upstream planning skills and project owner",
+      "consumers": [
+        "Engine",
+        "Authors",
+        "Independent reviewers",
+        "Registry reconciler"
+      ],
+      "lifecycle": "Durable existing inputs; only their designated owners may change requirements. Brief snapshots defer to named sources on contradiction. Unassigned executable pre-release rows block readiness; post-release/residual rows remain owner/timing obligations. Staged migration history remains frozen."
+    },
+    {
+      "id": "ART-002",
+      "name": "Execution settings",
+      "kind": "configuration",
+      "source_of_truth": "Existing .claude/sdd.local.md and canonical skills/_shared/settings-file.md semantics.",
+      "producer": "Existing creating skills, including implement when absent; config alone changes values",
+      "consumers": [
+        "Engine",
+        "Dispatch adapters",
+        "Evidence runners"
+      ],
+      "lifecycle": "Durable configuration; engine creates defaults and the permitted .gitignore delta only after the ownership snapshot, then reads without rewriting. Existing keys/defaults/precedence stay fixed; changed authority requires readiness recheck."
+    },
+    {
+      "id": "ART-003",
+      "name": "Ownership and task-start baselines",
+      "kind": "derived",
+      "source_of_truth": "Observed branch/HEAD, index/worktree bytes, relevant untracked paths, and attribution at invocation and task start.",
+      "producer": "Engine before any mutation and at each task start/resume",
+      "consumers": [
+        "Authors",
+        "Lead integrator",
+        "Commit owner",
+        "Recovery procedure",
+        "Record writer"
+      ],
+      "lifecycle": "Run-local evidence retained in handoffs/ART-010 as needed; engine owns capture, never rewrites initial owner-work facts. Settings/init and later engine deltas are separate. Restoration uses task-start attribution, preserving previous completed tasks; concurrent ambiguity blocks safe restoration."
+    },
+    {
+      "id": "ART-004",
+      "name": "Readiness, commands, and run plan",
+      "kind": "derived",
+      "source_of_truth": "ART-001/002/003 plus focused source/registry reads and observed command prerequisites.",
+      "producer": "Engine/lead",
+      "consumers": [
+        "Task authors",
+        "Workers",
+        "Gate runner",
+        "Recovery procedure",
+        "Record writer"
+      ],
+      "lifecycle": "Run-local, not a new task package: DAG/mode/lanes, command and capability facts, permitted paths including registry references, required stages and next owners. Engine rechecks relevant facts on resume or authority/scope/capability/ownership change. Gaps terminate in blocked or pending obligations."
+    },
+    {
+      "id": "ART-005",
+      "name": "Task evidence and closure dispositions",
+      "kind": "derived",
+      "source_of_truth": "Observed commands/results and material AC/check-to-scenario/oracle mappings, not author assertions alone.",
+      "producer": "Test-author, implementer, gate runner, lead, and registry procedure in their respective stages",
+      "consumers": [
+        "Engine closure decision",
+        "Independent reviewers",
+        "Correction procedure",
+        "Record writer"
+      ],
+      "lifecycle": "Run-local prose/structured handoffs; stable local scenario IDs and exact command/cwd/result/coverage. Producers update their observations while preserving prior finding/coverage IDs. Includes route/reason, GOOD/BAD red, demonstrated false-pass, NON-red, justified baseline/sensitivity, not-applicable, blocked/skipped, required review and registry outcomes. Changed bytes stale affected evidence; ART-010 preserves historical observations."
+    },
+    {
+      "id": "ART-006",
+      "name": "Attributable candidate and integrated changes",
+      "kind": "persisted",
+      "source_of_truth": "Actual consumer source/tests/executable declarations, scoped routing/reference edits, promoted live migrations, and integrated tree.",
+      "producer": "Task authors and lead; registry procedure only for bounded references",
+      "consumers": [
+        "Gate runner",
+        "Independent reviewers",
+        "Registry reconciler",
+        "Commit owner",
+        "Record writer",
+        "Eval harness when exercising this extension"
+      ],
+      "lifecycle": "Mutable until committed; author edits remain inside approved scope and preserve owner bytes. Worktree success is provisional until lead integration. Staged migrations promote in ordinal order into live repository conventions. Controlled faults must be restored before normal checks or handoff. Any production correction invalidates review for affected bytes."
+    },
+    {
+      "id": "ART-007",
+      "name": "Independent findings and verdict provenance",
+      "kind": "derived",
+      "source_of_truth": "Actual reviewer report bound to reviewed scope/bytes and original task authority.",
+      "producer": "Independent maintainability/acceptance/whole-feature reviewers when applicable",
+      "consumers": [
+        "Engine closure decision",
+        "Correction author",
+        "Registry reconciler",
+        "Record writer",
+        "Project owner"
+      ],
+      "lifecycle": "Reports retained through handoffs/history with stable finding and finite coverage-row IDs: passed, failed, blocked, unchecked remain visible. Production correction supersedes affected verdict validity, not historical findings. Reference-only corrections require fresh acceptance, without architectural rerun when production/test/executable declarations are unchanged. Authors cannot issue independent verdicts."
+    },
+    {
+      "id": "ART-008",
+      "name": "Existing registry policy and current-state records",
+      "kind": "persisted",
+      "source_of_truth": "Consumer repository authority establishes model, threshold, canonical locations, stable IDs, and validation/regeneration command; no registry is created by SDD.",
+      "producer": "Pre-existing repository maintainers; lead updates only authorized affected records/index",
+      "consumers": [
+        "Readiness dependency discovery",
+        "Downstream task agents",
+        "Independent reviewers",
+        "Record writer"
+      ],
+      "lifecycle": "Durable current state; serialized lead writes on integrated bytes after applicable maintainability review. Updates supersede current claims while ART-010 stays historical. Missing optional registry is not applicable; established but missing required prerequisite blocks synchronization. Planned IDs retain meaning; semantic drift returns to planning owner."
+    },
+    {
+      "id": "ART-009",
+      "name": "Existing tracker and commit history",
+      "kind": "persisted",
+      "source_of_truth": "Consumer tracker.md/task statuses and Git history under existing engine commit ownership.",
+      "producer": "Existing engine/lead commit and tracker stages",
+      "consumers": [
+        "DAG scheduler",
+        "Project owner",
+        "Independent feature reviewer",
+        "Record writer"
+      ],
+      "lifecycle": "Durable statuses/history; only engine admits fully closed tasks to done. Required evidence/review/registry must close first. Lead serializes commits in dependency order; compile-coupled lanes share one gate/commit and all task/AC/check trailers. per_phase batches, per_task commits attributable tasks, off leaves authorized changes uncommitted while updating tracker. Record failures do not undo already closed tasks."
+    },
+    {
+      "id": "ART-010",
+      "name": "Invocation implementation record",
+      "kind": "audit",
+      "source_of_truth": "New feature-local _implementation/run-NNN.md snapshot of observed facts and explicitly labeled hypotheses.",
+      "producer": "Lead record writer using the native implementation-record template",
+      "consumers": [
+        "Independent feature reviewer",
+        "Owner",
+        "Later failure/planning-quality investigation"
+      ],
+      "lifecycle": "One new durable record per safely recordable invocation; never overwrite earlier records. Initial input hard refusal creates none. Normal records capture mode, task/AC/check/scenario references, identities/path attribution, contract impacts, dependency discoveries, evidence limitations and next owners. per_phase observes a scoped precommit diff excluding itself/bookkeeping, per_task observes code commits, off observes uncommitted diff. Record-write failure leaves a named pending history obligation and cannot be called normal run completion."
+    },
+    {
+      "id": "ART-011",
+      "name": "Focused scenario inputs and rubrics",
+      "kind": "persisted",
+      "source_of_truth": "Versioned synthetic fixture/prompt/observable rubric under evals/scenarios/, with evals/README.md coverage limits.",
+      "producer": "Extension tasks and final evaluation task",
+      "consumers": [
+        "Existing worker/judge harness",
+        "Offline/static checker",
+        "Authorized runtime-smoke operator"
+      ],
+      "lifecycle": "Durable test assets scoped to this extension; owning tasks may revise assets together with changed planned behavior, preserving authority. No credentials/real owner data in fixtures. Fixtures do not create new product requirements or a parallel task system."
+    },
+    {
+      "id": "ART-012",
+      "name": "Evaluation outcomes and diagnostics",
+      "kind": "audit",
+      "source_of_truth": "Existing eval harness captures actual fixture tree/history/diff/messages, process statuses, raw responses and deterministic validation results.",
+      "producer": "Existing evals/run.sh + validate_response.py; runtime operator records real-host evidence separately",
+      "consumers": [
+        "Extension acceptance reviewer",
+        "Owner",
+        "Scenario maintainer"
+      ],
+      "lifecycle": "Distinct disposable work/evidence directories per invocation; retained diagnostics outside fixture tree. No automatic model retries. Invalid/missing judge evidence or process failure cannot become success. Offline fake outputs prove harness mechanics only; unexecuted live/interactive/parallel behavior stays unverified. Unknown resolved model/cost remain unknown."
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "IF-001",
+      "name": "Authority to ready dispatch",
+      "owner": "Engine/lead",
+      "consumer": "Task authors and execution adapters",
+      "inputs": [
+        "ART-001",
+        "ART-002",
+        "ART-003",
+        "ART-008"
+      ],
+      "outputs": [
+        "ART-002",
+        "ART-003",
+        "ART-004"
+      ],
+      "contract": "Validate authoritative task inputs first; hard refusal creates no settings or history. Capture ownership before first mutation, separately attribute settings initialization, then resolve commands using settings > architecture-map frontmatter > Makefile > package scripts > language manifests. Detect without installation/unsupported guesses. Use focused registry reads when established. Preserve DAG/mode/worktree eligibility, migration and compile-coupled lanes. Recheck at task start/resume. Ambiguity, unsafe overlap, unassigned mandatory checks or missing required capability blocks dispatch with next owner."
+    },
+    {
+      "id": "IF-002",
+      "name": "Evidence route and author handoff",
+      "owner": "Engine, test-author, implementer",
+      "consumer": "Next author stage and closure runner",
+      "inputs": [
+        "ART-001",
+        "ART-004",
+        "ART-006"
+      ],
+      "outputs": [
+        "ART-005",
+        "ART-006"
+      ],
+      "contract": "Map material AC/check IDs to finite consequential scenarios, decisive oracles/boundaries and commands without adding requirements. New/changed behavior needs intended behavioral RED before implementation unless explicit tdd:false; harness/import/wrong-symbol failure is BAD red and repaired. Initial GREEN requires investigation, not automatic false-pass. Existing behavior/coverage uses justified sensitivity with limits; refactor uses same passing before/after baseline; nonbehavioral work uses content/structural check and RED not applicable. Unavailable checks are neither RED nor GREEN. Prose literals and structured schemas carry route/reason/command/evidence coherently across all producers and consumers; exact additions are delegated as one coordinated contract change."
+    },
+    {
+      "id": "IF-003",
+      "name": "Actual capability to progressive gate evidence",
+      "owner": "Gate runner and integrating lead",
+      "consumer": "Engine closure and independent reviewer",
+      "inputs": [
+        "ART-001",
+        "ART-002",
+        "ART-004",
+        "ART-005",
+        "ART-006"
+      ],
+      "outputs": [
+        "ART-005"
+      ],
+      "contract": "Resolve the planned evidence level and its actual prerequisites; Docker only for container-dependent commands, no mandatory invented unit runner. Retain authority-required unit/lint/typecheck and broader gates. always blocks missing integration command/prerequisites; auto runs available evidence and names unavailable reason/next owner; never explicitly skips but cannot waive mandatory evidence. Evidence-level conflict returns to authority. Targeted check precedes owning suite and required broader gates; decisive failure defers broad checks absent distinct diagnostic need. Expensive/live checks require existing authorization. Lead checks combined bytes in dependency order and final feature gate before review handoff; worker gate success alone cannot close tasks."
+    },
+    {
+      "id": "IF-004",
+      "name": "Candidate to independent judgment",
+      "owner": "Required independent reviewer; lead coordinates",
+      "consumer": "Engine, corrections, registry procedure, owner",
+      "inputs": [
+        "ART-001",
+        "ART-005",
+        "ART-006",
+        "ART-008"
+      ],
+      "outputs": [
+        "ART-007"
+      ],
+      "contract": "Required maintainability review follows structural/owning gates and precedes registry writes; existing optional per-task acceptance follows synchronization. Whole-feature acceptance remains separate /sdd:review in fresh context. Judge against actual boundary observations, finite coverage and reviewed bytes; updater/self-check claims are inputs, not verdicts. No-independent-agent capability leaves required judgment pending, never author-inline acceptance. Narrow canonical host/roster exception applies to required independent judgment; execution still degrades inline, and model-tier fallback is allowed when reviewer independence survives."
+    },
+    {
+      "id": "IF-005",
+      "name": "Integrated contracts to current-state registry",
+      "owner": "Lead, serially",
+      "consumer": "Task closure and independent reviewer",
+      "inputs": [
+        "ART-001",
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008"
+      ],
+      "outputs": [
+        "ART-005",
+        "ART-008",
+        "ART-006"
+      ],
+      "contract": "After applicable maintainability review, reconcile expected task contract, actual code, executable declarations and discoverable records. Write only under established model/threshold/locations/commands and readiness-scoped references. Preserve IDs; update affected records, regenerate index and validate against actual integrated state. Serialize shared writes even for independent source tasks. Outcomes UPDATED/NO_UPDATE_NEEDED/NOT_APPLICABLE/BLOCKED name surfaces, delta, paths and evidence. Required BLOCKED prevents closure. No registry yields NOT_APPLICABLE; missing established prerequisites yield BLOCKED. Executable omissions return to implementation; semantic mismatch returns to planning owner; out-of-scope stale docs return to their owner. No code/tests/normative-plan/AC/ADR edits in sync."
+    },
+    {
+      "id": "IF-006",
+      "name": "Closed obligations to commit and tracker",
+      "owner": "Existing engine/lead",
+      "consumer": "DAG scheduler and feature-review handoff",
+      "inputs": [
+        "ART-001",
+        "ART-003",
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008",
+        "ART-010"
+      ],
+      "outputs": [
+        "ART-009"
+      ],
+      "contract": "Task/lane closes only after all required evidence, maintainability, applicable registry and required/selected per-task acceptance obligations are satisfied. gate_green alone cannot admit done. Final diff/status is compared to attribution, including added registry/reference paths; stage only owned changes. Commit/tracker policy and trailers remain existing authority; compile-coupled lane has one shared gate/commit, source/commit operations follow dependencies. per_phase consumes precommit ART-010 for the final eligible phase; per_task/off record timing is IF-007, so record input is conditional. Record persistence is a run-completion obligation, not a reason to undo already valid task closure. Whole-feature independent review still remains after implement."
+    },
+    {
+      "id": "IF-007",
+      "name": "Observed invocation to historical record and handoff",
+      "owner": "Lead record writer",
+      "consumer": "Owner and independent whole-feature reviewer",
+      "inputs": [
+        "ART-001",
+        "ART-002",
+        "ART-003",
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008",
+        "ART-009"
+      ],
+      "outputs": [
+        "ART-010"
+      ],
+      "contract": "Persist one new run-NNN.md with facts versus hypotheses, references, attribution, limitations and next owners. per_phase: write before final eligible phase commit; observe named base HEAD plus reproducible fingerprint and path/change scope of exact task-owned pending content (including applicable registry references, additions/deletions/modes/binary content), excluding the record and tracker/status bookkeeping. Earlier code commits may be named; pending phase hash is explicitly unknown. Compare committed observed content to fingerprint, report resulting commit externally, never rewrite record to include its own hash. per_task: record after code commits and use attributed documentation commit. off: leave record and deliverable uncommitted with diff identity. Halt/no eligible phase: safely record partial facts as explicit uncommitted artifact delta with placement/next owner, never invent extra phase commit or include failing code. Early hard refusal writes none. Write/commit failure reports pending record obligation without undoing valid prior task closure; do not claim normal completion."
+    },
+    {
+      "id": "IF-008",
+      "name": "Failure or finding to bounded correction/restoration",
+      "owner": "Engine and correction author",
+      "consumer": "Fresh gate/reviewer stages and owner",
+      "inputs": [
+        "ART-001",
+        "ART-003",
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008"
+      ],
+      "outputs": [
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008"
+      ],
+      "contract": "Retain every supplied finding/coverage ID and disposition; identify broken invariant and credible siblings before editing. Recheck changed readiness facts, run reviewer regressions then owning checks, explicitly assign final/broader gate owner. Never weaken tests/requirements or silently split normative task to resolve failure. Production correction invalidates affected verdicts and repeats required maintainability/sync/acceptance; reference-only correction needs fresh acceptance without architectural rerun when production/test/executable bytes unchanged. Restore only attributable run changes to task-start state, preserving owner index/worktree/untracked bytes and previous tasks. Inseparable concurrent overlap stops with bounded partial diff and recovery handoff; halted runs feed IF-007 when safe."
+    },
+    {
+      "id": "IF-009",
+      "name": "Candidate plugin to fixture worker/judge evidence",
+      "owner": "Existing eval harness and authorized runtime operator",
+      "consumer": "Independent extension acceptance reviewer",
+      "inputs": [
+        "ART-006",
+        "ART-011"
+      ],
+      "outputs": [
+        "ART-012"
+      ],
+      "contract": "Reuse docs/ai-foundation.md seams: deterministic fixture setup/input check -> worker CLI in disposable repo -> envelope parsing and observed tree/history/diff -> rubric/evidence -> judge CLI -> deterministic verdict/check validation -> explicit result/retained diagnostics. Permission precedes live calls; synthetic data only, no automatic retries or owner-repo replay. Invalid/missing result, nonzero process or valid FAIL is not success. Offline fake seam and structural parity do not prove host behavior. Actual parallel/interactive claims require separately authorized real-host smoke; unexecuted evidence remains explicit with next owner."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV-001",
+      "statement": "Existing authority governs requirements, task IDs/DAG, settings ownership/defaults, compile-coupling and migration promotion; readiness/scenarios/registry/history cannot rewrite it or add a task system.",
+      "applies_to": [
+        "ART-001",
+        "ART-002",
+        "ART-004",
+        "FLOW-001",
+        "IF-001"
+      ],
+      "verification": "Authority-conflict and existing DAG/migration/coupling regression fixtures plus source-consumer consistency inspection."
+    },
+    {
+      "id": "INV-002",
+      "statement": "Initial owner index/worktree/untracked facts precede every mutation; stage/restore only attributable run deltas to task-start state, preserving previous tasks. Unsafe mixed ownership blocks.",
+      "applies_to": [
+        "ART-003",
+        "ART-006",
+        "ART-009",
+        "FLOW-001",
+        "FLOW-004",
+        "IF-006",
+        "IF-008"
+      ],
+      "verification": "Dirty staged/unstaged/untracked fixture with failure, resume and overlap; compare exact bytes/index and prior task history."
+    },
+    {
+      "id": "INV-003",
+      "statement": "Evidence truthfully distinguishes intended behavioral RED, harness failure, demonstrated weak oracle, justified baseline/sensitivity, not applicable and unavailable checks; initial pass alone proves neither sensitivity nor false-pass.",
+      "applies_to": [
+        "ART-005",
+        "FLOW-002",
+        "IF-002"
+      ],
+      "verification": "Paired initial-green, BAD-red, refactor/nonbehavioral, missing capability and restored controlled-fault cases across prose/schema consumers."
+    },
+    {
+      "id": "INV-004",
+      "statement": "Evidence must prove the approved observation boundary using actual prerequisites. Integration settings/optional commands never waive task/repository mandatory evidence or authorization.",
+      "applies_to": [
+        "ART-002",
+        "ART-004",
+        "ART-005",
+        "FLOW-001",
+        "FLOW-002",
+        "IF-003"
+      ],
+      "verification": "Non-Docker/non-unit runner and always/auto/never matrix with mandatory AC/unit/lint/typecheck and missing permission cases."
+    },
+    {
+      "id": "INV-005",
+      "statement": "Progressive verification preserves required gates; lead integrated-tree and final-feature checks, dependency order, and atomic compile-coupled gate/commit remain necessary despite worker success.",
+      "applies_to": [
+        "ART-005",
+        "ART-006",
+        "ART-009",
+        "FLOW-002",
+        "FLOW-005",
+        "IF-003",
+        "IF-006"
+      ],
+      "verification": "Command-order evidence and combined-tree defect fixture; real host lane/parallel smoke when authorized, otherwise explicitly unverified."
+    },
+    {
+      "id": "INV-006",
+      "statement": "Required independent judgments cannot come from the production author. Verdict validity is bound to reviewed bytes; production correction invalidates affected verdicts and repeats required review/sync before acceptance.",
+      "applies_to": [
+        "ART-006",
+        "ART-007",
+        "FLOW-002",
+        "FLOW-004",
+        "FLOW-005",
+        "IF-004",
+        "IF-008"
+      ],
+      "verification": "No-independent-agent refusal and correction cases; inspect canonical adapter/roster plus all mode/schema consumers for consistent pending review."
+    },
+    {
+      "id": "INV-007",
+      "statement": "Registry synchronization is a bounded serialized stage under existing registry authority, based on expected/actual/declared/discoverable contracts; preserve IDs, route semantic/executable gaps upstream, and never treat updater claim as acceptance.",
+      "applies_to": [
+        "ART-006",
+        "ART-008",
+        "FLOW-002",
+        "FLOW-005",
+        "IF-005"
+      ],
+      "verification": "Applicable/absent/missing-policy registry, drift/omission and stale-reference fixtures; real-host shared-write sequencing evidence if available."
+    },
+    {
+      "id": "INV-008",
+      "statement": "Only fully closed task/lane obligations enter done: required evidence/review/registry cannot be bypassed by gate_green. Whole-feature independent review remains the separate final acceptance stage, and merging remains owner-controlled.",
+      "applies_to": [
+        "ART-005",
+        "ART-007",
+        "ART-009",
+        "FLOW-002",
+        "FLOW-005",
+        "IF-006"
+      ],
+      "verification": "Pending-review/registry/mandatory-check cases never close task or unblock dependents; inspect all exact literals/schema closure consumers."
+    },
+    {
+      "id": "INV-009",
+      "statement": "Corrections preserve all finding/coverage IDs and visible dispositions, repair the governing invariant with credible sibling evidence, and name broader/final gate ownership without weakening authority.",
+      "applies_to": [
+        "ART-005",
+        "ART-007",
+        "FLOW-004",
+        "IF-008"
+      ],
+      "verification": "Incomplete prior-review fixture, failed/passed/blocked/unchecked rows, first change plus next occurrence, production and reference-only correction paths."
+    },
+    {
+      "id": "INV-010",
+      "statement": "Historical observations never overwrite earlier records or become current registry/requirements truth; exact observations, unknowns, hypotheses and unmet evidence remain distinct. Early refusal has no record; persistence failure prevents normal completion but preserves valid closed tasks.",
+      "applies_to": [
+        "ART-009",
+        "ART-010",
+        "FLOW-003",
+        "FLOW-004",
+        "IF-007"
+      ],
+      "verification": "Repeated invocation, early refusal, safe halt, unsafe history path and record-write failure cases; compare earlier record bytes and retained closure."
+    },
+    {
+      "id": "INV-011",
+      "statement": "Record identity follows commit policy without self-reference: per_phase records named base/scoped precommit fingerprint before final eligible phase commit, excluding itself/bookkeeping; per_task names existing code commits; off names diff. No silent amend or invented phase commit.",
+      "applies_to": [
+        "ART-003",
+        "ART-006",
+        "ART-009",
+        "ART-010",
+        "FLOW-003",
+        "IF-006",
+        "IF-007"
+      ],
+      "verification": "One-phase and multi-phase per_phase history/content comparison including new/deleted files; per_task/off and halted-no-phase expected artifact delta checks."
+    },
+    {
+      "id": "INV-012",
+      "statement": "AI evaluation success requires observed rubric evidence plus valid outputs and successful processes; fixture/offline/structural evidence cannot be relabeled as live or parallel-host proof. Live checks require authorization; no automatic retry or replay into owner work.",
+      "applies_to": [
+        "ART-011",
+        "ART-012",
+        "FLOW-006",
+        "IF-009"
+      ],
+      "verification": "Existing offline harness fake tests protect validation/process/isolation seams; authorized focused live outcomes and real-host smoke recorded separately."
+    }
+  ],
+  "flows": [
+    {
+      "id": "FLOW-001",
+      "name": "Enter or resume a ready invocation",
+      "trigger": "Owner invokes implement with an existing feature task set, or resumes a task.",
+      "terminal_outcome": "Ready dispatch with attributable baseline and approved evidence capabilities, or bounded refusal/block naming next owner.",
+      "steps": [
+        {
+          "id": "FLOW-001-S01",
+          "actor": "Engine",
+          "action": "Validate task JSON/pointers and upstream authority, DAG and assigned pre-release rows; invalid input refuses before repository mutation or record creation.",
+          "consumes": [
+            "ART-001"
+          ],
+          "produces": [],
+          "interfaces": [
+            "IF-001"
+          ],
+          "invariants": [
+            "INV-001",
+            "INV-010"
+          ],
+          "state_transition": "unvalidated -> valid inputs | refused"
+        },
+        {
+          "id": "FLOW-001-S02",
+          "actor": "Engine",
+          "action": "Capture invocation and task-start branch/HEAD, staged/unstaged/untracked baseline before settings creation; block inseparable ownership.",
+          "consumes": [
+            "ART-001",
+            "ART-003"
+          ],
+          "produces": [
+            "ART-003"
+          ],
+          "interfaces": [
+            "IF-001"
+          ],
+          "invariants": [
+            "INV-002"
+          ],
+          "state_transition": "valid inputs -> ownership established | blocked"
+        },
+        {
+          "id": "FLOW-001-S03",
+          "actor": "Engine",
+          "action": "Ensure/read settings under existing ownership; resolve commands using canonical precedence and actual approved-boundary prerequisites, record authorization/registry scope and readiness gaps.",
+          "consumes": [
+            "ART-001",
+            "ART-002",
+            "ART-003",
+            "ART-008"
+          ],
+          "produces": [
+            "ART-002",
+            "ART-004"
+          ],
+          "interfaces": [
+            "IF-001",
+            "IF-003"
+          ],
+          "invariants": [
+            "INV-001",
+            "INV-004",
+            "INV-007"
+          ],
+          "state_transition": "ownership established -> ready facts | blocked/pending permission"
+        },
+        {
+          "id": "FLOW-001-S04",
+          "actor": "Lead",
+          "action": "Compute existing DAG/mode/run plan and lanes, preserve migration/coupled guards; task-start/resume rechecks changed facts before dispatch.",
+          "consumes": [
+            "ART-001",
+            "ART-002",
+            "ART-003",
+            "ART-004"
+          ],
+          "produces": [
+            "ART-004"
+          ],
+          "interfaces": [
+            "IF-001"
+          ],
+          "invariants": [
+            "INV-001",
+            "INV-002",
+            "INV-005"
+          ],
+          "state_transition": "ready facts -> dispatched | blocked dependency/planning gap"
+        }
+      ]
+    },
+    {
+      "id": "FLOW-002",
+      "name": "Prove a task and close its obligations",
+      "trigger": "A ready task or compile-coupled lane is selected in any existing execution mode.",
+      "terminal_outcome": "Fully closed task/lane committed or left uncommitted under off with tracker updated, or an explicit blocker; feature acceptance remains pending independent review.",
+      "steps": [
+        {
+          "id": "FLOW-002-S01",
+          "actor": "Author",
+          "action": "Read brief and map material AC/check IDs to scenarios, decisive oracles/commands including negatives and next occurrence; investigate initial-green rather than invent RED.",
+          "consumes": [
+            "ART-001",
+            "ART-004",
+            "ART-006"
+          ],
+          "produces": [
+            "ART-005"
+          ],
+          "interfaces": [
+            "IF-002"
+          ],
+          "invariants": [
+            "INV-001",
+            "INV-003",
+            "INV-004"
+          ],
+          "state_transition": "ready -> evidence route selected"
+        },
+        {
+          "id": "FLOW-002-S02",
+          "actor": "Test-author / implementer",
+          "action": "Produce intended RED then minimal change, or justified existing-behavior sensitivity, before/after refactor baseline or nonbehavioral check; repair BAD red; restore controlled faults. Unavailable required evidence blocks.",
+          "consumes": [
+            "ART-001",
+            "ART-004",
+            "ART-005",
+            "ART-006"
+          ],
+          "produces": [
+            "ART-005",
+            "ART-006"
+          ],
+          "interfaces": [
+            "IF-002"
+          ],
+          "invariants": [
+            "INV-002",
+            "INV-003",
+            "INV-004"
+          ],
+          "state_transition": "evidence route -> candidate | harness repair | blocked"
+        },
+        {
+          "id": "FLOW-002-S03",
+          "actor": "Gate runner / lead",
+          "action": "Run targeted then owning and required broader gates on actual integrated bytes; include shared coupled gate. Broad checks after decisive failure require diagnostic purpose.",
+          "consumes": [
+            "ART-001",
+            "ART-002",
+            "ART-004",
+            "ART-005",
+            "ART-006"
+          ],
+          "produces": [
+            "ART-005"
+          ],
+          "interfaces": [
+            "IF-003"
+          ],
+          "invariants": [
+            "INV-004",
+            "INV-005"
+          ],
+          "state_transition": "candidate -> gated | failed/pending evidence"
+        },
+        {
+          "id": "FLOW-002-S04",
+          "actor": "Independent reviewer",
+          "action": "Perform maintainability review when declared, binding findings to actual bytes. Missing independence leaves pending review.",
+          "consumes": [
+            "ART-001",
+            "ART-005",
+            "ART-006"
+          ],
+          "produces": [
+            "ART-007"
+          ],
+          "interfaces": [
+            "IF-004"
+          ],
+          "invariants": [
+            "INV-006",
+            "INV-008"
+          ],
+          "state_transition": "gated -> maintainability satisfied/not required | pending/correction"
+        },
+        {
+          "id": "FLOW-002-S05",
+          "actor": "Lead registry procedure",
+          "action": "Serially reconcile and validate authorized registry/affected references or record no-update/not-applicable. Semantic/executable gaps route to owner/implementation; required BLOCKED prevents closure.",
+          "consumes": [
+            "ART-001",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008"
+          ],
+          "produces": [
+            "ART-005",
+            "ART-006",
+            "ART-008"
+          ],
+          "interfaces": [
+            "IF-005"
+          ],
+          "invariants": [
+            "INV-007",
+            "INV-008"
+          ],
+          "state_transition": "reviewed -> synchronized/not applicable | blocked"
+        },
+        {
+          "id": "FLOW-002-S06",
+          "actor": "Independent per-task reviewer when selected/required",
+          "action": "Reconcile expected, actual, executable and discoverable surfaces; preserve finite coverage. Missing required acceptance or changed bytes cannot be clean.",
+          "consumes": [
+            "ART-001",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008"
+          ],
+          "produces": [
+            "ART-007"
+          ],
+          "interfaces": [
+            "IF-004"
+          ],
+          "invariants": [
+            "INV-006",
+            "INV-007",
+            "INV-008"
+          ],
+          "state_transition": "synchronized -> closure eligible | pending/correction"
+        },
+        {
+          "id": "FLOW-002-S07",
+          "actor": "Lead",
+          "action": "Follow FLOW-003 record timing, inspect final scope/ownership, then commit per policy and update tracker only after closure predicates; compile-coupled tasks close together. off updates tracker without automatic commit.",
+          "consumes": [
+            "ART-001",
+            "ART-003",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008",
+            "ART-010"
+          ],
+          "produces": [
+            "ART-009"
+          ],
+          "interfaces": [
+            "IF-006"
+          ],
+          "invariants": [
+            "INV-002",
+            "INV-005",
+            "INV-008",
+            "INV-011"
+          ],
+          "state_transition": "closure eligible -> done | commit failed; record failure separately pending"
+        }
+      ]
+    },
+    {
+      "id": "FLOW-003",
+      "name": "Preserve invocation history and hand off",
+      "trigger": "A recordable invocation approaches its final eligible phase commit, finishes per-task code commits, uses off, or halts safely.",
+      "terminal_outcome": "New durable observation record with truthful identity/placement and independent-review handoff, or explicit outstanding record obligation without undoing closed tasks.",
+      "steps": [
+        {
+          "id": "FLOW-003-S01",
+          "actor": "Lead",
+          "action": "Collect task/source/check/scenario references, mode, attribution, dependency discoveries, expected/actual contract impact, command results, review findings, unavailable evidence and next owners; keep hypotheses separate. Initial hard refusals bypass this flow.",
+          "consumes": [
+            "ART-001",
+            "ART-002",
+            "ART-003",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008",
+            "ART-009"
+          ],
+          "produces": [
+            "ART-010"
+          ],
+          "interfaces": [
+            "IF-007"
+          ],
+          "invariants": [
+            "INV-009",
+            "INV-010"
+          ],
+          "state_transition": "recordable -> draft observation snapshot"
+        },
+        {
+          "id": "FLOW-003-S02",
+          "actor": "Lead under per_phase",
+          "action": "Before final eligible phase commit, freeze observed owned scope and reproducible precommit identity against named base HEAD; exclude this record and tracker bookkeeping. Include record in that phase commit via FLOW-002-S07; earlier phase hashes may be known, pending hash is not.",
+          "consumes": [
+            "ART-003",
+            "ART-006",
+            "ART-009",
+            "ART-010"
+          ],
+          "produces": [
+            "ART-010"
+          ],
+          "interfaces": [
+            "IF-007"
+          ],
+          "invariants": [
+            "INV-002",
+            "INV-010",
+            "INV-011"
+          ],
+          "state_transition": "draft -> persisted precommit record | record-write failure"
+        },
+        {
+          "id": "FLOW-003-S03",
+          "actor": "Lead under per_task/off or safe halt",
+          "action": "per_task writes after code commits and makes attributed documentation commit; off persists uncommitted. A halted run with no eligible phase safely leaves partial record uncommitted and reports placement obligation, preserving earlier commits; unsafe record path leaves pending record instead.",
+          "consumes": [
+            "ART-003",
+            "ART-006",
+            "ART-009",
+            "ART-010"
+          ],
+          "produces": [
+            "ART-009",
+            "ART-010"
+          ],
+          "interfaces": [
+            "IF-007"
+          ],
+          "invariants": [
+            "INV-002",
+            "INV-010",
+            "INV-011"
+          ],
+          "state_transition": "draft -> persisted record with policy placement | pending persistence/placement"
+        },
+        {
+          "id": "FLOW-003-S04",
+          "actor": "Lead",
+          "action": "For per_phase compare observed committed content with recorded fingerprint; report actual commit in final handoff without rewriting history. Report record as expected delta, remaining obligations and final integrated gate evidence; emit fresh-context /sdd:review then existing ship handoff. Missing record/evidence/review remains pending, never fabricated completion.",
+          "consumes": [
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-009",
+            "ART-010"
+          ],
+          "produces": [
+            "ART-005"
+          ],
+          "interfaces": [
+            "IF-003",
+            "IF-007"
+          ],
+          "invariants": [
+            "INV-005",
+            "INV-006",
+            "INV-008",
+            "INV-010",
+            "INV-011"
+          ],
+          "state_transition": "record placed -> implementation handoff | blocked/pending handoff"
+        }
+      ]
+    },
+    {
+      "id": "FLOW-004",
+      "name": "Correct a finding or recover from failure",
+      "trigger": "A check fails, execution is interrupted, or an independent review returns findings.",
+      "terminal_outcome": "Corrected bytes with fresh required evidence/review/sync, or safely restored task-start changes/bounded partial diff plus recovery/history obligations; prior owner work and task closures survive.",
+      "steps": [
+        {
+          "id": "FLOW-004-S01",
+          "actor": "Engine / correction author",
+          "action": "Carry all original finding and coverage IDs/dispositions; identify invariant/sibling cases and recheck changed authority, scope, capabilities, registry and ownership.",
+          "consumes": [
+            "ART-001",
+            "ART-003",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008"
+          ],
+          "produces": [
+            "ART-004",
+            "ART-005"
+          ],
+          "interfaces": [
+            "IF-001",
+            "IF-008"
+          ],
+          "invariants": [
+            "INV-001",
+            "INV-002",
+            "INV-009"
+          ],
+          "state_transition": "failed/interrupted/review findings -> correction ready | blocked"
+        },
+        {
+          "id": "FLOW-004-S02",
+          "actor": "Correction author",
+          "action": "Correct the invariant within task scope, map failures to regressions and next-occurrence evidence, mark affected production verdicts invalid; keep passed/blocked/unchecked context. Reference-only route requires fresh acceptance but no architectural rerun on unchanged production/test/executable bytes.",
+          "consumes": [
+            "ART-001",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007"
+          ],
+          "produces": [
+            "ART-005",
+            "ART-006",
+            "ART-007"
+          ],
+          "interfaces": [
+            "IF-008"
+          ],
+          "invariants": [
+            "INV-003",
+            "INV-006",
+            "INV-009"
+          ],
+          "state_transition": "correction ready -> corrected/unreviewed candidate"
+        },
+        {
+          "id": "FLOW-004-S03",
+          "actor": "Lead / independent reviewers",
+          "action": "Run reviewer regressions then owning checks; assign broader/final gate owner. Reenter FLOW-002 for required maintainability, registry and fresh acceptance before closure; registry omissions return to author and drift to planning owner.",
+          "consumes": [
+            "ART-001",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008"
+          ],
+          "produces": [
+            "ART-005",
+            "ART-007",
+            "ART-008"
+          ],
+          "interfaces": [
+            "IF-003",
+            "IF-004",
+            "IF-005",
+            "IF-008"
+          ],
+          "invariants": [
+            "INV-004",
+            "INV-006",
+            "INV-007",
+            "INV-008",
+            "INV-009"
+          ],
+          "state_transition": "corrected -> freshly closed | pending/correction"
+        },
+        {
+          "id": "FLOW-004-S04",
+          "actor": "Engine on unrecoverable failure",
+          "action": "Under existing halt/drop escalation, restore only attributable changes to task-start baseline if safe; block dependents. Inseparable mixed edits leave bounded partial diff, never reset entire tree or remove unrelated untracked paths. Preserve earlier completed tasks.",
+          "consumes": [
+            "ART-001",
+            "ART-003",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-008",
+            "ART-009"
+          ],
+          "produces": [
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-008"
+          ],
+          "interfaces": [
+            "IF-008"
+          ],
+          "invariants": [
+            "INV-001",
+            "INV-002",
+            "INV-008"
+          ],
+          "state_transition": "failed -> safely restored/dropped | unsafe restoration blocked"
+        },
+        {
+          "id": "FLOW-004-S05",
+          "actor": "Lead",
+          "action": "Feed safe partial observations into FLOW-003 and name missing evidence/ownership/permission decisions and next action; earlier records and findings remain history.",
+          "consumes": [
+            "ART-003",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-009"
+          ],
+          "produces": [
+            "ART-010"
+          ],
+          "interfaces": [
+            "IF-007"
+          ],
+          "invariants": [
+            "INV-009",
+            "INV-010"
+          ],
+          "state_transition": "halted -> recovery handoff with record | pending record"
+        }
+      ]
+    },
+    {
+      "id": "FLOW-005",
+      "name": "Integrate parallel results without premature done",
+      "trigger": "Eligible existing team/workflow workers return isolated candidate changes and evidence.",
+      "terminal_outcome": "Lead-verified combined tree with serialized review/registry/commit closure, or pending stage with dependent tasks blocked; actual runtime proof remains a separate coverage question.",
+      "steps": [
+        {
+          "id": "FLOW-005-S01",
+          "actor": "Lead",
+          "action": "Use existing DAG, isolation, overlap/migration serialization and compile-coupling lanes. Inline execution fallback preserves required judgment independence. Worker success is provisional, not done.",
+          "consumes": [
+            "ART-001",
+            "ART-002",
+            "ART-003",
+            "ART-004"
+          ],
+          "produces": [
+            "ART-004"
+          ],
+          "interfaces": [
+            "IF-001",
+            "IF-004"
+          ],
+          "invariants": [
+            "INV-001",
+            "INV-005",
+            "INV-006",
+            "INV-008"
+          ],
+          "state_transition": "eligible run plan -> isolated author work"
+        },
+        {
+          "id": "FLOW-005-S02",
+          "actor": "Lead integrator",
+          "action": "Collect worker deltas/evidence, integrate in dependency order with ownership checks, then run appropriate combined owning/shared gates. Failed integration returns to correction; worker gate_green does not admit scheduler done.",
+          "consumes": [
+            "ART-003",
+            "ART-004",
+            "ART-005",
+            "ART-006"
+          ],
+          "produces": [
+            "ART-005",
+            "ART-006"
+          ],
+          "interfaces": [
+            "IF-003",
+            "IF-006"
+          ],
+          "invariants": [
+            "INV-002",
+            "INV-005",
+            "INV-008"
+          ],
+          "state_transition": "worker candidate -> integrated gated | integration failure"
+        },
+        {
+          "id": "FLOW-005-S03",
+          "actor": "Lead and independent reviewers",
+          "action": "Review combined bytes when required, serialize applicable registry/index/reference updates on the actual tree and validate, then fresh required acceptance. Shared registry writes remain serialized even across independent source lanes.",
+          "consumes": [
+            "ART-001",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008"
+          ],
+          "produces": [
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008"
+          ],
+          "interfaces": [
+            "IF-004",
+            "IF-005"
+          ],
+          "invariants": [
+            "INV-006",
+            "INV-007",
+            "INV-008"
+          ],
+          "state_transition": "integrated gated -> closure eligible | pending review/registry"
+        },
+        {
+          "id": "FLOW-005-S04",
+          "actor": "Lead",
+          "action": "Close full task/coupled lanes through FLOW-002/003 policy, serialize commits and tracker updates, and run final feature gate on combined tree before independent feature-review handoff. Dependent tasks require real closure.",
+          "consumes": [
+            "ART-001",
+            "ART-003",
+            "ART-004",
+            "ART-005",
+            "ART-006",
+            "ART-007",
+            "ART-008",
+            "ART-010"
+          ],
+          "produces": [
+            "ART-005",
+            "ART-009"
+          ],
+          "interfaces": [
+            "IF-003",
+            "IF-006",
+            "IF-007"
+          ],
+          "invariants": [
+            "INV-005",
+            "INV-008",
+            "INV-011"
+          ],
+          "state_transition": "closure eligible -> done and integrated handoff | pending final evidence"
+        }
+      ]
+    },
+    {
+      "id": "FLOW-006",
+      "name": "Evaluate the extension through established AI seams",
+      "trigger": "A candidate extension slice needs focused structural/behavioral evidence; owner separately authorizes any live or real-host check.",
+      "terminal_outcome": "Inspectable structural/offline/live/runtime outcomes with honest coverage limits; no invalid or unavailable evidence becomes success.",
+      "steps": [
+        {
+          "id": "FLOW-006-S01",
+          "actor": "Maintainer / harness",
+          "action": "Run canonical plugin structural gate and inspect affected literal/schema consumers; prepare minimal synthetic fixture/prompt/observable rubrics for selected extension boundaries. Use existing offline fake checks only for harness mechanics; live calls require authorization.",
+          "consumes": [
+            "ART-006",
+            "ART-011"
+          ],
+          "produces": [
+            "ART-011"
+          ],
+          "interfaces": [
+            "IF-009"
+          ],
+          "invariants": [
+            "INV-001",
+            "INV-012"
+          ],
+          "state_transition": "candidate -> structurally checked fixture | structural failure/pending live permission"
+        },
+        {
+          "id": "FLOW-006-S02",
+          "actor": "Existing worker seam",
+          "action": "Deterministically create fresh disposable fixture repo/baseline, then authorized worker CLI call; parse envelope and retain process status, raw output, tree/history/full diff and message observations separately.",
+          "consumes": [
+            "ART-006",
+            "ART-011"
+          ],
+          "produces": [
+            "ART-012"
+          ],
+          "interfaces": [
+            "IF-009"
+          ],
+          "invariants": [
+            "INV-012"
+          ],
+          "state_transition": "fixture ready -> observed worker outcome | process/parse failure"
+        },
+        {
+          "id": "FLOW-006-S03",
+          "actor": "Existing judge seam",
+          "action": "Prepare rubric and captured evidence, call authorized judge, deterministically validate verdict/check fields/count/dispositions and process status. Invalid/missing or FAIL evidence cannot pass; retain diagnostics and no automatic retry.",
+          "consumes": [
+            "ART-011",
+            "ART-012"
+          ],
+          "produces": [
+            "ART-012"
+          ],
+          "interfaces": [
+            "IF-009"
+          ],
+          "invariants": [
+            "INV-012"
+          ],
+          "state_transition": "worker evidence -> validated PASS/FAIL | harness failure"
+        },
+        {
+          "id": "FLOW-006-S04",
+          "actor": "Maintainer / runtime operator / independent extension reviewer",
+          "action": "Inspect observable outcomes and exact coverage; structural/headless parity is not real team/workflow execution. Separately authorized runtime smoke proves shared writes/combined results when available; otherwise name unverified runtime and demonstration obligations. Return failures to owning slice without broad benchmark expansion.",
+          "consumes": [
+            "ART-006",
+            "ART-011",
+            "ART-012"
+          ],
+          "produces": [
+            "ART-012"
+          ],
+          "interfaces": [
+            "IF-009"
+          ],
+          "invariants": [
+            "INV-005",
+            "INV-006",
+            "INV-007",
+            "INV-012"
+          ],
+          "state_transition": "validated outcomes -> scoped acceptance evidence | correction/unverified obligation"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-001",
+      "title": "Make readiness and ownership explicit",
+      "outcome": "Invocations and resumptions establish safe attribution and required authority before dispatch or mutation.",
+      "depends_on": [],
+      "capabilities": [
+        "CAP-001"
+      ],
+      "flows": [
+        "FLOW-001",
+        "FLOW-004"
+      ],
+      "consumes": [
+        "ART-001",
+        "ART-002",
+        "ART-003",
+        "ART-006",
+        "ART-008"
+      ],
+      "produces": [
+        "ART-003",
+        "ART-004",
+        "ART-006",
+        "ART-011"
+      ],
+      "interfaces": [
+        "IF-001",
+        "IF-008"
+      ],
+      "invariants": [
+        "INV-001",
+        "INV-002",
+        "INV-004",
+        "INV-007",
+        "INV-010"
+      ],
+      "integration_boundary": "Missing/invalid tasks refuse without writes; separable dirty work survives settings initialization and dispatch; unsafe overlap/unassigned pre-release rows/missing required capability blocks.",
+      "task_planner_context": "Source proposal §1 and change-map row 1; native readiness reference and engine/input boundary. Preserve task-first source fallback, settings attribution, command precedence, DAG/migration/coupling and focused registry discovery. Scope allowed registry/routing edits now. Add focused refusal/dirty/resume fixtures with this slice; do not invent preflight packets or discover ambiguous requirements by guessing."
+    },
+    {
+      "id": "T-002",
+      "title": "Deliver truthful evidence routes across author handoffs",
+      "outcome": "Every work type uses meaningful oracles and an honest route across sequential, team, workflow and shipped author roles.",
+      "depends_on": [
+        "T-001"
+      ],
+      "capabilities": [
+        "CAP-002"
+      ],
+      "flows": [
+        "FLOW-002",
+        "FLOW-004"
+      ],
+      "consumes": [
+        "ART-001",
+        "ART-004",
+        "ART-005",
+        "ART-006"
+      ],
+      "produces": [
+        "ART-005",
+        "ART-006",
+        "ART-011"
+      ],
+      "interfaces": [
+        "IF-002"
+      ],
+      "invariants": [
+        "INV-001",
+        "INV-003",
+        "INV-004",
+        "INV-009"
+      ],
+      "integration_boundary": "Immediate-green existing behavior and weak oracle take different justified paths; BAD red repairs harness; refactor/nonbehavioral work has baseline/not-applicable evidence; all literal/schema consumers preserve these meanings.",
+      "task_planner_context": "Source §2 and row 2/4 affected TDD/test-author/implementer/mode-result consumers. Change prose and structured dispositions together; keep tdd:false explicit and preserve authority-approved boundary, scenario IDs and finding/check references. Sensitivity faults restore before verification. Local exact literal/schema extensions are delegated as a coordinated producer/consumer change, not a new task format. Include paired initial-green and baseline fixtures."
+    },
+    {
+      "id": "T-003",
+      "title": "Gate real boundaries progressively in every mode",
+      "outcome": "Available approved-boundary evidence runs with actual prerequisites, and required unavailable evidence remains blocking through integration.",
+      "depends_on": [
+        "T-001",
+        "T-002"
+      ],
+      "capabilities": [
+        "CAP-003"
+      ],
+      "flows": [
+        "FLOW-001",
+        "FLOW-002",
+        "FLOW-005"
+      ],
+      "consumes": [
+        "ART-001",
+        "ART-002",
+        "ART-004",
+        "ART-005",
+        "ART-006"
+      ],
+      "produces": [
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-011"
+      ],
+      "interfaces": [
+        "IF-001",
+        "IF-003"
+      ],
+      "invariants": [
+        "INV-001",
+        "INV-003",
+        "INV-004",
+        "INV-005",
+        "INV-008"
+      ],
+      "integration_boundary": "Non-Docker/non-unit targeted command proves the real boundary; always/auto/never and required-unit/lint/typecheck/permission cases yield truthful closure; targeted-owning-broad order and combined gate are explicit.",
+      "task_planner_context": "Source §3/4 and row 2/4/5 capability/gate consumers; align canonical settings documentation and README mirror without changing keys/defaults/value editor. Preserve architecture-map cascade tier. Replace blanket Docker and invented-unit requirements, not existing mandatory evidence. Carry shared coupled gates/final integrated gate and command cwd/results/next owners across modes. Add capability-policy and progressive-order fixtures; live checks remain separately authorized."
+    },
+    {
+      "id": "T-004",
+      "title": "Close independent review and serialized registry obligations",
+      "outcome": "Applicable review and current-state synchronization compose into task closure on integrated bytes across hosts.",
+      "depends_on": [
+        "T-001",
+        "T-003"
+      ],
+      "capabilities": [
+        "CAP-004"
+      ],
+      "flows": [
+        "FLOW-002",
+        "FLOW-004",
+        "FLOW-005"
+      ],
+      "consumes": [
+        "ART-001",
+        "ART-003",
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008",
+        "ART-009"
+      ],
+      "produces": [
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008",
+        "ART-009",
+        "ART-011"
+      ],
+      "interfaces": [
+        "IF-004",
+        "IF-005",
+        "IF-006"
+      ],
+      "invariants": [
+        "INV-001",
+        "INV-002",
+        "INV-005",
+        "INV-006",
+        "INV-007",
+        "INV-008"
+      ],
+      "integration_boundary": "Required pending review/registry never enters done or unblocks dependents despite gate_green; applicable records validate serially, absent registry is not applicable, drift/omission returns to correct owner.",
+      "task_planner_context": "Source §5/6 and rows 3/4/5 plus owner-approved resolution of review F-002: narrowly align skills/_shared/tool-adapters.md and roster dispatch rule; execution fallback and independent model fallback remain. New registry reference is lead-native, with no new agent/skill/schema infrastructure. Preserve optional per-task acceptance and distinct required whole-feature review. Gate reviewed scope and exact consumer closure together; shared registry writes after integrated maintainability, before acceptance/commit. Include no-independent-agent and registry applicability/drift fixtures; actual parallel runtime proof belongs to authorized smoke."
+    },
+    {
+      "id": "T-005",
+      "title": "Recover safely and correct invariants with provenance",
+      "outcome": "Failures/resumptions preserve owner work and supplied review context, then correct and reverify affected bytes without weakening authority.",
+      "depends_on": [
+        "T-001",
+        "T-002",
+        "T-003",
+        "T-004"
+      ],
+      "capabilities": [
+        "CAP-001",
+        "CAP-005"
+      ],
+      "flows": [
+        "FLOW-004",
+        "FLOW-002"
+      ],
+      "consumes": [
+        "ART-001",
+        "ART-003",
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008",
+        "ART-009"
+      ],
+      "produces": [
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008",
+        "ART-011"
+      ],
+      "interfaces": [
+        "IF-001",
+        "IF-003",
+        "IF-004",
+        "IF-005",
+        "IF-008"
+      ],
+      "invariants": [
+        "INV-001",
+        "INV-002",
+        "INV-004",
+        "INV-006",
+        "INV-007",
+        "INV-008",
+        "INV-009"
+      ],
+      "integration_boundary": "Dirty failed task restores only attributable task-start deltas; inseparable edits block with partial handoff; correction preserves all row IDs and repeats required review/sync on production changes.",
+      "task_planner_context": "Source §4/5 and row 2/3/4 corrections/escalation/reviewer/mode handoffs. Keep existing halt/drop/retry settings and dependent blocking; do not silently split normative task contract to escape failure. Prior done tasks remain intact. Identify invariant siblings and first-change/next-occurrence cases, reviewer regressions first, broader gate owner explicit. Reference-only acceptance exception excludes production/test/executable bytes. Add mixed-ownership, incomplete-review and repeated-correction fixtures."
+    },
+    {
+      "id": "T-006",
+      "title": "Record invocation history under existing commit policy",
+      "outcome": "Recordable runs persist attributable observations with policy-correct identity and explicit independent feature-review handoff.",
+      "depends_on": [
+        "T-004",
+        "T-005"
+      ],
+      "capabilities": [
+        "CAP-006"
+      ],
+      "flows": [
+        "FLOW-003",
+        "FLOW-004",
+        "FLOW-002",
+        "FLOW-005"
+      ],
+      "consumes": [
+        "ART-001",
+        "ART-002",
+        "ART-003",
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-008",
+        "ART-009"
+      ],
+      "produces": [
+        "ART-005",
+        "ART-006",
+        "ART-009",
+        "ART-010",
+        "ART-011"
+      ],
+      "interfaces": [
+        "IF-006",
+        "IF-007",
+        "IF-008"
+      ],
+      "invariants": [
+        "INV-002",
+        "INV-005",
+        "INV-006",
+        "INV-008",
+        "INV-009",
+        "INV-010",
+        "INV-011"
+      ],
+      "integration_boundary": "One-phase per_phase record is inside phase commit and its observed content reproduces the precommit fingerprint; per_task/off/halt routes have explicit deltas; repetition preserves prior records and write failure preserves closed tasks but reports pending run history.",
+      "task_planner_context": "Source §7/row 3/4 plus owner-approved F-001 alternative and F-003 clarification. Write per_phase record before final eligible phase commit, exclude record and status bookkeeping from base/scoped content identity; report actual final commit externally without self-hash/amend. per_task uses existing code hashes plus attributed doc commit, off stays uncommitted. No eligible phase on safe halt leaves record as named uncommitted artifact delta/placement obligation. Early input refusal creates none; safe halted runs retain partial facts. Distinguish task closure, record placement and final handoff. Exact reproducible identity format/record numbering is delegated; concurrent feature invocations are not added. Include history/write-failure fixtures."
+    },
+    {
+      "id": "T-007",
+      "title": "Compose focused evaluation and coverage handoff",
+      "outcome": "The extension has focused observable scenarios and an honest integration evidence inventory for independent acceptance.",
+      "depends_on": [
+        "T-001",
+        "T-002",
+        "T-003",
+        "T-004",
+        "T-005",
+        "T-006"
+      ],
+      "capabilities": [
+        "CAP-007"
+      ],
+      "flows": [
+        "FLOW-006",
+        "FLOW-001",
+        "FLOW-002",
+        "FLOW-003",
+        "FLOW-004",
+        "FLOW-005"
+      ],
+      "consumes": [
+        "ART-001",
+        "ART-004",
+        "ART-005",
+        "ART-006",
+        "ART-007",
+        "ART-009",
+        "ART-010",
+        "ART-011"
+      ],
+      "produces": [
+        "ART-006",
+        "ART-011",
+        "ART-012"
+      ],
+      "interfaces": [
+        "IF-001",
+        "IF-002",
+        "IF-003",
+        "IF-004",
+        "IF-005",
+        "IF-006",
+        "IF-007",
+        "IF-008",
+        "IF-009"
+      ],
+      "invariants": [
+        "INV-001",
+        "INV-002",
+        "INV-003",
+        "INV-004",
+        "INV-005",
+        "INV-006",
+        "INV-007",
+        "INV-008",
+        "INV-009",
+        "INV-010",
+        "INV-011",
+        "INV-012"
+      ],
+      "integration_boundary": "Canonical structural gate and consumer inspection pass; selected scenario outcomes inspect real files/history/evidence; live/runtime checks execute only with authorization or remain explicitly unverified with next owner.",
+      "task_planner_context": "Source verification/scenario table and row 6. Owning slices already carry focused fixtures; this task composes/reuses them, documents limitations and final gate ownership, rather than delaying all verification to an all-tests layer. Preserve repaired harness/parser/fake seam and no automatic retries. Live budget/model/scenario selection requires owner decision. Headless results cannot prove real team/workflow or interactive behavior; runtime smoke is separately authorized. No broad benchmark, real-demo selection or external skill dependency."
+    }
+  ],
+  "open_system_questions": [
+    {
+      "id": "Q-001",
+      "question": "Which focused live/model and real team/workflow smoke checks, budget and runtime are authorized? Blocks only the live/runtime evidence portion of FLOW-006/T-007 and corresponding behavior-proof claims; offline planning, source implementation and fixture preparation may proceed. No authorization is inferred from this plan.",
+      "blocks": [
+        "FLOW-006",
+        "T-007"
+      ],
+      "owner": "project owner"
+    },
+    {
+      "id": "Q-002",
+      "question": "Which real bounded change/repository should demonstrate the first useful owner-facing proof? Demonstration selection remains outside this delivery package until authorized; it does not block source/fixture planning.",
+      "blocks": [],
+      "owner": "project owner"
+    },
+    {
+      "id": "Q-003",
+      "question": "Is the direction draft supporting priority order approved? No current plan decision depends on that unresolved ranking; any future conflict between preserving behavior and stronger evidence must return to the owner.",
+      "blocks": [],
+      "owner": "project owner"
+    }
+  ]
+}

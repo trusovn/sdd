@@ -74,6 +74,9 @@ a skill's *protocol* (gates, routing, artifact shape), run the closest scenario 
 ./evals/run.sh design-gate-refusal    # or: specify-happy-path, classify-size
 ```
 
+The offline harness check is `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s evals/tests -v`;
+it uses a fake CLI and requires no model calls (see the same eval guide).
+
 See [`evals/README.md`](./evals/README.md) for prerequisites and how to add a scenario. Protocol
 changes to `ux-flows` additionally require the focused scenarios (`ux-flows-code-mode`,
 `ux-flows-interaction-decision`, `ux-flows-spec-conflict`) **plus** the manual medium-depth

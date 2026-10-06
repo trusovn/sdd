@@ -10,3 +10,5 @@
 *.swp
 .idea/
 .vscode/
+.agents/scripts/
+.agents/skills/

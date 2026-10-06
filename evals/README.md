@@ -9,12 +9,26 @@ gates refuse, artifacts land in shape, handoffs are emitted.
 > tokens, takes minutes, and is non-deterministic. Run evals locally when you change a skill's
 > protocol; CI stays deterministic (`validate`).
 
-## Prerequisites
+## Offline harness verification
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s evals/tests -v
+```
+
+This deterministic check needs Python 3, Bash, `git`, and `jq`. It executes the real
+`run.sh` with a temporary PATH-injected fake `claude`; no login, credentials, or model
+calls are needed. It covers object/array CLI envelopes, malformed/empty/missing output,
+invalid judgment fields and dispositions, worker/judge failure (including status 124),
+expected refusal, and repeated runs in distinct workspaces. Temporary test evidence is
+cleaned up after each test. Status 124 simulates timeout-shaped process evidence; the
+harness does not impose a new timeout or retry policy.
+
+## Live prerequisites
 
 - `claude` CLI installed and logged in. The sdd plugin does **not** need to be installed —
   `run.sh` loads it from this checkout via `--plugin-dir`, so the eval exercises the working
   tree, not an installed version.
-- `jq`, `git` on PATH.
+- Python 3, `jq`, `git` on PATH.
 - Budget: one scenario ≈ one short agent session + one judge call.
 
 ## Run
@@ -25,7 +39,10 @@ gates refuse, artifacts land in shape, handoffs are emitted.
 SDD_EVAL_MODEL=opus ./evals/run.sh classify-size   # override the model
 ```
 
-Exit code is non-zero when any scenario's verdict is `FAIL` (or unparseable).
+Exit code is non-zero when any scenario's verdict is `FAIL`, either CLI process fails,
+or either response is invalid. A successful scenario requires both processes to exit
+zero, valid responses, and a consistent `PASS` judgment. A refusal may satisfy its
+rubric; a nonzero worker exit is still a harness failure even if the judge returns PASS.
 
 ## How a scenario works
 
@@ -40,6 +57,28 @@ Exit code is non-zero when any scenario's verdict is `FAIL` (or unparseable).
    full `git diff` vs the fixture baseline (committed + uncommitted), and the tail of the
    run's final message. The judge answers one JSON object:
    `{"verdict": "PASS"|"FAIL", "checks": [...]}`.
+4. [`validate_response.py`](./validate_response.py) validates an object CLI envelope or
+   the last message of an array envelope with a nonempty string `result` and no
+   reported `is_error`. Judge JSON must contain a PASS/FAIL verdict and one check per
+   numbered rubric item, each with nonempty `name`/`note` strings and a boolean `pass`.
+   The verdict must agree with all check dispositions. This validates structure and
+   consistency; rubric meaning and the cited evidence still require model judgment.
+
+## Failure diagnostics
+
+Each live run prints both its disposable workdir and a separate retained evidence
+directory. Evidence includes `run.json` / `run.stderr`, `judge.json` / `judge.stderr`,
+`worker.status` / `judge.status`, `worker-validation.stderr` /
+`judge-validation.stderr`, the extracted `worker-result.txt`, `verdict.txt`,
+`judge-prompt.md`, and full `diff.txt` / `diff-stat.txt`. Process failure, response
+validation failure, and a valid FAIL judgment remain distinct. Both calls are captured
+even when the worker fails, so the observable scenario outcome can still be judged;
+that judgment cannot override a harness error.
+
+`metadata.json` records scenario, checkout commit/short status, and the configured
+model override (or `UNKNOWN`). The configured override is not a claim about the actual
+resolved provider/model. Evidence lives outside the fixture repository and is retained
+for inspection; remove these disposable directories yourself when no longer needed.
 
 ## Scenarios
 
