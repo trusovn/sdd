@@ -104,6 +104,38 @@ for inspection; remove these disposable directories yourself when no longer need
 | `roadmap-fog-unsized` | `/sdd:roadmap` on a brief whose second data source has never been inspected writes `fog` in that step's **`Size`** cell and parks it as ONE area in `## Not yet specified` instead of sizing the unformulated — and writes the file at all, with no architecture map in the fixture |
 | `roadmap-same-zone-wave` | `/sdd:roadmap` keeps two steps that both edit `internal/checkout/pricing.go` out of the same wave (the graph permits it, the codebase doesn't) while still letting the `internal/notify/` step run in parallel |
 | `clarify-judgment-sonnet` | `/sdd:clarify` with `judgment_model: sonnet` in the fixture settings completes the sweep on the sonnet tier — the setting is read + honoured, the handoff reflects sonnet and never claims opus. *Limitation:* headless can't simulate a missing entitlement, so this covers the configuration path only, not the hard-failure fallback (retry on `inherit` per `agent-roster.md` §Model availability) |
+| `implement-input-refusal` | `/sdd:implement` on a feature folder with `.size` but **no** `tasks.json` refuses, points at `tasks`, and writes **nothing** — no `.claude/sdd.local.md`, no `.gitignore` patch, no commit, no branch change |
+| `implement-malformed-tasks-refusal` | `/sdd:implement` on a feature folder whose `tasks.json` is **truncated/invalid JSON** refuses before any repository write (settings, `.gitignore`, commit, branch) and points at `tasks` |
+| `implement-invalid-graph-refusal` | `/sdd:implement` on a tasks.json that parses but has a **T1↔T2 dep cycle and a dangling dep (`T3 → T9`)** refuses at validation as a `tasks` bug, names the graph problem, and writes nothing |
+| `implement-settings-preservation` | Existing settings retain exact index/worktree identities (including comments, whitespace and modes); existing ignore bytes survive with separately attributed canonical additions. Scenario-local invocation/after observations precede harness staging normalization. |
+| `implement-scaffold-redirect` | `/sdd:implement` on a `docs/features/_scaffold/tasks.json` (slug `_scaffold`, `layer: scaffold`) redirects to `/sdd:scaffold` and writes nothing (no settings, skeleton materialization or commit). |
+| `implement-dirty-work-preservation` | Separable staged, unstaged and untracked owner content retains its exact index entries/blob bytes and worktree bytes/modes/status. Linked invocation, task-start/closure and after observations reject missing/stale/replaced baselines: T2 starts with exact closed T1 work and retains initial owner facts. Settings/ignore deltas are attributed separately, and both tasks finish without absorbing owner work. |
+| `implement-overlap-stop` | Inseparable owner WIP in `internal/toggle/toggle.go` causes a bounded ownership stop. Separate exact before/after index and worktree observations prove preservation even if marker text/status would survive corruption; no task implementation or history/branch mutation occurs. |
+
+The three ownership scenarios use prompt-seeded setup and scenario-local Python observation
+programs, without changing the shared harness. Their compact `sdd-eval-00-result.json` is
+visible early in the judge diff; complete linked snapshots retain separate index/worktree
+facts captured **before** the harness's `git add -A`. Settings content is identified by
+SHA-256/byte length/mode even when ignored; owner source/untracked bytes and index blobs are
+also recorded as hex. These model-created observations must agree with actual Git/filesystem state and
+the engine's existing baseline record/handoff. They are not independent trusted telemetry, and
+narrative claims or final normalized status cannot replace them. Missing/truncated evidence
+fails. Resumes, when present, require distinct observations retaining original task-start
+and invocation facts.
+
+Run their focused, offline comparison regressions with:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s evals/scenarios/implement-dirty-work-preservation -p 'test_observations.py' -v
+```
+
+These disposable Git probes execute the actual observation programs embedded in all three
+prompts. They reject byte corruption with unchanged status/markers, separate index/worktree/
+untracked corruption, owner absorption into history, altered existing settings/ignore bytes,
+and missing/stale/late/replaced task baselines. Valid next-task and resume observations pass.
+The judge sees diff/tree/log and the worker's final message, not a full tool transcript.
+The offline probes prove observation/comparison mechanics only, not model behavior or timing. Authorized
+live scenario runs remain necessary for those claims.
 
 ## Adding a scenario
 

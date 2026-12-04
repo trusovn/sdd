@@ -1,0 +1,7 @@
+{
+  "slug": "tiny-toggle",
+  "tasks": [
+    { "id": "T1", "title": "Add the toggle", "layer": "domain",
+      "deps": ["T2"], "acs": ["AC-01"], "dod": "Toggle works.",
+      "files_hint": ["internal/toggle/toggle.go"],
+      "file": "docs/features/tiny-toggle/tasks/add-the-toggle.md"

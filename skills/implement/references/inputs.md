@@ -1,8 +1,19 @@
 # Inputs + preconditions (step 1)
 
+## Validate first, mutate never (the ordering rule)
+
+Validation runs **before any repository mutation** — before the settings file is created, before `.gitignore` is patched, before any branch change, before any history record, before any task dispatch. A refusal here writes nothing at all. The ownership baseline is captured only once validation passes (see [`readiness.md`](./readiness.md)); the settings write is the first mutation and is attributed to the engine, separately from that baseline.
+
 ## Hard gate
 
 `docs/features/<slug>/tasks.json` must exist and parse as JSON. Missing or malformed → refuse: «run `tasks <slug>` first (it emits tasks.json)». `tasks.json` is the **contract**: the task set, the ids and the `deps` DAG come from it and are never reconstructed by parsing the markdown. The markdown is the opposite thing — the **body** of each task, reached through the `file` pointer in that same JSON (see «The task file is the agent's brief»).
+
+Every one of these terminates at the same refusal — a redirect to `tasks <slug>` (or the scaffold redirect below) with **no settings, history, branch change, or other repository write**:
+
+- **Missing / malformed task JSON** — absent, not valid JSON, or not the top-level `{ slug, tasks: [...] }` shape.
+- **Invalid ids or dependency references** — a duplicate `id`, or a `deps` entry that names no task in the file.
+- **A dependency cycle** — `deps` must be a DAG; report the cycle and stop (it is a `tasks` bug, not an `implement` one).
+- **A scaffold task set** — see «Scaffold task sets» below.
 
 ## Validate the contract
 
@@ -11,7 +22,9 @@ The loaded `tasks.json` must satisfy the shape from the `tasks` skill:
 - top-level `{ slug, tasks: [...] }`.
 - each task: `id` (unique), `title`, `layer`, `deps` (array of existing ids), `acs` (array), `dod` (string), `files_hint` (array), `file` (repo-relative path to the task's markdown, `docs/features/<slug>/tasks/<task-slug>.md`).
 - `file` must resolve to a file on disk. Missing key, or a path that doesn't exist → the breakdown predates the self-contained task format (or was hand-edited): say so, fall back to the JSON fields + the upstream artifacts below for that task, and note in the run banner that the agents are working without an inlined brief. (The `_scaffold` set below is exempt — it has no task markdown, and it is redirected out of this engine anyway.)
-- `deps` forms a DAG (no cycles) — verified in step 4. A cycle is a hard error: report the cycle and stop (it is a `tasks` bug, not an `implement` one).
+- `deps` forms a DAG (no cycles) — this acyclicity check is part of the step 1 hard gate above: it runs before any write, and a cycle is a hard error reported and stopped at refusal (see «Every one of these terminates at the same refusal»). Later DAG construction (step 4) re-validates and topologically sorts, but never performs the first cycle detection.
+
+**Valid JSON without an inline brief is reported, never reconstructed.** When a `file` pointer is missing or dangling, the fallback is the JSON fields plus the named upstream artifacts — the engine reports that the agent is working without an inlined brief and why. It does **not** rebuild the brief by parsing the Markdown: the markdown is the opposite direction of derivation (the body of the contract, not its source), so treating it as the contract would silently re-derive ids/deps from prose.
 
 ## Scaffold task sets (from `survey` greenfield) → run `scaffold`, not `implement`
 
@@ -67,5 +80,6 @@ A `layer: ui` task (present only when `sad.md` frontmatter `target_surfaces` dec
 
 ## Repo state
 
+- **Ownership baseline:** capture branch/HEAD, staged and unstaged bytes, and the relevant untracked paths **before the first mutation**, then a fresh task-start baseline before each task/resume → [`readiness.md`](./readiness.md). Existing settings are read without rewriting; the absent-settings creation is the unchanged canonical procedure and is attributed to the engine.
 - Note the current branch. If `branch_strategy: feature` and the repo is on its default branch, create/switch to a feature branch before any commit (see [`settings.md`](./settings.md)).
-- Do not touch unrelated dirty changes — work only the files each task's `files_hint` names.
+- Do not touch unrelated dirty changes — work only the files each task's `files_hint` names. Separable user work stays intact; inseparable overlap stops with a bounded ownership question rather than guessing.

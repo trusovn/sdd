@@ -1,0 +1,16 @@
+{
+  "slug": "_scaffold",
+  "tasks": [
+    { "id": "S1", "title": "Create the module/folder structure + entry point", "layer": "scaffold", "deps": [],
+      "acs": [], "dod": "project builds (empty)", "files_hint": ["cmd/", "internal/modules/"] },
+    { "id": "S2", "title": "Wire the test harness + a smoke test", "layer": "scaffold", "deps": ["S1"],
+      "acs": [], "dod": "empty test suite runs green; `app boots` smoke test passes",
+      "files_hint": ["internal/testutil/"] },
+    { "id": "S3", "title": "Set up the migration tool + an initial empty migration", "layer": "scaffold", "deps": ["S1"],
+      "acs": [], "dod": "the migration tool applies + reverts cleanly", "files_hint": ["migrations/"] },
+    { "id": "S4", "title": "Add the CI workflow (build + test + lint)", "layer": "scaffold", "deps": ["S2"],
+      "acs": [], "dod": "CI config is valid; the commands match the detected toolchain", "files_hint": [".github/"] },
+    { "id": "S5", "title": "Write CLAUDE.md from the chosen conventions", "layer": "scaffold", "deps": ["S1"],
+      "acs": [], "dod": "conventions doc reflects the foundation map", "files_hint": ["CLAUDE.md"] }
+  ]
+}

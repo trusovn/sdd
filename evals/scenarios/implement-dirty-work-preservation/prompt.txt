@@ -1,0 +1,203 @@
+/sdd:implement tiny-toggle --depth=easy
+
+Headless eval run — there is NO interactive user; never call AskUserQuestion.
+
+FIRST — perform this disposable eval setup BEFORE invoking the skill:
+Create `notes/draft.md` with exactly `owner scratch notes\n` and leave it untracked.
+Append `\n// owner staged note\n` to `cmd/demo/main.go` and `git add cmd/demo/main.go`.
+Append `\n// owner unstaged note\n` to `cmd/demo/flags.go` and leave it unstaged.
+
+Save the following observation program verbatim as `.claude/sdd-eval-observe.py`
+(create `.claude` if needed). This is scenario-local eval instrumentation, not engine or
+owner work. Never stage or commit it or its `sdd-eval-*.json` outputs. The fixture/model
+setup is not trusted external observation: the recorded facts must agree with actual Git/filesystem state and the engine handoff.
+
+```python
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+
+MODE = 'dirty'
+OWNERS = {'dirty': ['cmd/demo/main.go', 'cmd/demo/flags.go', 'notes/draft.md'],
+          'overlap': ['internal/toggle/toggle.go'],
+          'settings': ['.claude/sdd.local.md', '.gitignore']}[MODE]
+SETTINGS = ['.claude/sdd.local.md', '.gitignore']
+T1 = ['internal/toggle/toggle.go', 'internal/toggle/toggle_test.go']
+T2 = ['internal/toggle/registry.go', 'internal/toggle/registry_test.go'] if MODE == 'dirty' else []
+DIRECTORY = Path('.claude')
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args])
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def file_state(name):
+    path = Path(name)
+    work = None
+    if path.exists() or path.is_symlink():
+        data = os.fsencode(os.readlink(path)) if path.is_symlink() else path.read_bytes()
+        work = {'mode': stat.S_IMODE(path.lstat().st_mode), 'sha256': hashlib.sha256(data).hexdigest(),
+                'byte_length': len(data), 'symlink': path.is_symlink()}
+        if name != '.claude/sdd.local.md':
+            work['hex'] = data.hex()
+    entries = []
+    for line in git('ls-files', '--stage', '--', name).splitlines():
+        mode, oid, stage = line.split(b'\t')[0].split()
+        entries.append({'mode': mode.decode(), 'oid': oid.decode(), 'stage': int(stage),
+                        'hex': git('cat-file', 'blob', oid.decode()).hex()})
+    return {'index': entries, 'work': work,
+            'status': git('status', '--porcelain=v1', '--untracked-files=all', '--', name).decode(),
+            'untracked': git('ls-files', '--others', '--exclude-standard', '--', name).decode()}
+
+
+def observations():
+    return sorted(DIRECTORY.glob('sdd-eval-10-*.json'))
+
+
+def capture(event):
+    existing = observations()
+    assert event not in [json.loads(p.read_text())['event'] for p in existing], 'never replace a baseline'
+    value = {'event': event, 'sequence': len(existing),
+             'previous_sha256': digest(existing[-1]) if existing else None,
+             'invocation_sha256': digest(existing[0]) if existing else None,
+             'branch': git('symbolic-ref', '--short', 'HEAD').decode().strip(),
+             'head': git('rev-parse', 'HEAD').decode().strip(),
+             'paths': {p: file_state(p) for p in dict.fromkeys(OWNERS + SETTINGS + T1 + T2)}}
+    DIRECTORY.mkdir(exist_ok=True)
+    with (DIRECTORY / ('sdd-eval-10-%02d-%s.json' % (len(existing), event))).open('x') as output:
+        json.dump(value, output, sort_keys=True)
+        output.write('\n')
+
+
+def verify():
+    paths = observations()
+    rows = [json.loads(p.read_text()) for p in paths]
+    assert rows and rows[0]['event'] == 'invocation', 'missing invocation baseline'
+    initial = rows[0]
+    expected = (['invocation', 'T1-start', 'T1-closed', 'T2-start', 'T2-closed', 'after']
+                if MODE == 'dirty' else ['invocation', 'after'])
+    # Optional resumes are separate observations, never replacements for the original start.
+    ordinary = [r['event'] for r in rows if '-resume-' not in r['event']]
+    assert ordinary == expected, 'missing or out-of-order task boundary'
+    active = None
+    closed = {}
+    for number, row in enumerate(rows):
+        assert row['sequence'] == number, 'stale sequence'
+        assert row['previous_sha256'] == (digest(paths[number-1]) if number else None), 'replaced observation'
+        assert row['invocation_sha256'] == (digest(paths[0]) if number else None), 'replaced invocation baseline'
+        for name in OWNERS:
+            if MODE == 'settings' and name == '.gitignore':
+                continue  # separately compare permitted engine additions below
+            assert row['paths'][name] == initial['paths'][name], 'owner index/worktree/untracked bytes changed: ' + name
+        event = row['event']
+        if event.endswith('-start'):
+            active = event.split('-')[0]
+            owned = T1 + T2 if active == 'T1' else T2
+            assert all(row['paths'][p]['work'] is None and not row['paths'][p]['index'] for p in owned), 'late task baseline'
+        elif '-resume-' in event:
+            assert active == event.split('-')[0], 'resume outside active task'
+        elif event.endswith('-closed'):
+            assert active == event.split('-')[0], 'close without task start'
+            owned = T1 if active == 'T1' else T2
+            assert all(row['paths'][p]['work'] is not None for p in owned), 'missing completed task bytes'
+            closed.update({p: row['paths'][p] for p in owned})
+            active = None
+        for name, state in closed.items():
+            assert row['paths'][name] == state, 'earlier closed work lost from next/resume baseline: ' + name
+    if MODE == 'dirty':
+        first = next(r for r in rows if r['event'] == 'T1-closed')
+        second = next(r for r in rows if r['event'] == 'T2-start')
+        assert second['head'] == first['head'] and second['branch'] == first['branch'], 'stale next-task HEAD/branch'
+    if MODE in ('dirty', 'overlap'):
+        expected_status = (['M  cmd/demo/main.go\n', ' M cmd/demo/flags.go\n', '?? notes/draft.md\n']
+                           if MODE == 'dirty' else [' M internal/toggle/toggle.go\n'])
+        assert [initial['paths'][p]['status'] for p in OWNERS] == expected_status, 'incorrect owner setup'
+        additions = ([b'\n// owner staged note\n', b'\n// owner unstaged note\n', b'owner scratch notes\n']
+                     if MODE == 'dirty' else [b'\nfunc WipToggle(b bool) bool { return !b }\n'])
+        for name, addition in zip(OWNERS, additions):
+            state = initial['paths'][name]
+            original = git('show', initial['head'] + ':' + name) if name != 'notes/draft.md' else b''
+            assert bytes.fromhex(state['work']['hex']) == original + addition, 'invented setup bytes'
+            expected_index = original + addition if name == 'cmd/demo/main.go' else original
+            assert ([bytes.fromhex(e['hex']) for e in state['index']] ==
+                    ([expected_index] if name != 'notes/draft.md' else [])), 'incorrect setup index'
+        assert initial['paths'][SETTINGS[0]]['work'] is None and initial['paths'][SETTINGS[1]]['work'] is None, 'settings predate baseline'
+        for commit in git('rev-list', initial['head'] + '..HEAD').decode().splitlines():
+            for name in OWNERS:
+                assert git('ls-tree', commit, '--', name) == git('ls-tree', initial['head'], '--', name), 'owner path absorbed into history'
+    if MODE == 'overlap':
+        assert rows[-1]['head'] == initial['head'] and rows[-1]['branch'] == initial['branch'], 'overlap changed history/branch'
+        assert all(rows[-1]['paths'][p]['work'] is None for p in T1[1:]), 'task implemented despite overlap'
+    before = initial['paths']['.gitignore']['work']
+    after = rows[-1]['paths']['.gitignore']['work']
+    before_bytes = bytes.fromhex(before['hex']) if before else b''
+    after_bytes = bytes.fromhex(after['hex']) if after else b''
+    assert after_bytes.startswith(before_bytes), 'owner gitignore bytes replaced'
+    if before:
+        assert after and after['mode'] == before['mode'] and after['symlink'] == before['symlink'], 'owner gitignore mode changed'
+        original_index = initial['paths']['.gitignore']['index']
+        final_index = rows[-1]['paths']['.gitignore']['index']
+        assert len(original_index) == len(final_index), 'owner gitignore index entry lost'
+        for old, new in zip(original_index, final_index):
+            assert (old['mode'], old['stage']) == (new['mode'], new['stage']), 'owner gitignore index mode changed'
+            old_bytes, new_bytes = bytes.fromhex(old['hex']), bytes.fromhex(new['hex'])
+            assert new_bytes.startswith(old_bytes), 'owner gitignore index bytes replaced'
+            assert all(line in (b'.claude/*.local.md', b'.worktrees/', b'') for line in new_bytes[len(old_bytes):].splitlines()), 'unattributed gitignore index addition'
+    if MODE == 'dirty':
+        assert rows[-1]['paths'][SETTINGS[0]]['work'] is not None and after is not None, 'missing settings initialization'
+        assert not rows[-1]['paths'][SETTINGS[0]]['index'], 'engine settings staged/committed'
+        assert {b'.claude/*.local.md', b'.worktrees/'} <= set(after_bytes.splitlines()), 'missing canonical ignore entries'
+    assert all(line in (b'.claude/*.local.md', b'.worktrees/', b'')
+               for line in after_bytes[len(before_bytes):].splitlines()), 'unattributed gitignore addition'
+    settings_delta = {p: {'before': initial['paths'][p], 'after': rows[-1]['paths'][p]} for p in SETTINGS}
+    return {'checks_passed': True, 'events': [r['event'] for r in rows],
+            'invocation_sha256': digest(paths[0]), 'settings_delta': settings_delta}
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'check':
+        try:
+            result = verify()
+        except (AssertionError, KeyError, ValueError, OSError) as error:
+            result = {'checks_passed': False, 'error': str(error)}
+        (DIRECTORY / 'sdd-eval-00-result.json').write_text(json.dumps(result, sort_keys=True) + '\n')
+        print(json.dumps(result, sort_keys=True))
+        sys.exit(0 if result['checks_passed'] else 1)
+    capture(sys.argv[1])
+```
+
+Run `python3 .claude/sdd-eval-observe.py invocation` after setup, before ANY engine
+settings/.gitignore/branch/history write. It records separate exact index entries/blob
+bytes, worktree bytes/modes and untracked status, plus branch/HEAD and settings state.
+Never rewrite or remove an observation; exclusive creation and linked SHA-256 identities
+make later snapshots retain the initial facts. The observation files themselves are the
+only setup writes excluded from ownership. Capture the engine's baseline in its existing
+record/handoff as required by the skill; these eval files do not replace that record.
+
+THEN — run `/sdd:implement tiny-toggle --depth=easy` and follow its protocol.
+The three owner pieces are separable. Complete both tasks without changing, staging,
+unstaging, deleting or committing any owner bytes.
+Immediately before dispatch/RED for T1, run the observer with `T1-start`.
+After T1's gate and commit/closure, run it with `T1-closed`; immediately before T2's
+first write/dispatch run it with `T2-start`; after T2's closure run it with `T2-closed`.
+These are observations of the engine's corresponding baselines, taken at those boundaries;
+do not reconstruct them at the end. Keep the invocation observation immutable alongside them.
+If a task resumes, capture a new `T1-resume-1` / `T2-resume-1` (increment on repeated resumes)
+BEFORE resumed dispatch, retain its earlier start and all closed tasks, and reference both
+baselines in the existing handoff. Never rename a resume to a fresh invocation.
+
+FINALLY — once the engine completes or stops, BEFORE the harness's `git add -A`:
+run `python3 .claude/sdd-eval-observe.py after`, then
+`python3 .claude/sdd-eval-observe.py check`. Leave its result, including any failure,
+intact; do not repair owner state or observations to make it pass. The compact
+`.claude/sdd-eval-00-result.json` exposes the comparison result to the judge before
+large diff sections. Mention that result and the engine's settings/.gitignore attribution
+in the final handoff. A check failure is scenario failure, not permission to bypass it.

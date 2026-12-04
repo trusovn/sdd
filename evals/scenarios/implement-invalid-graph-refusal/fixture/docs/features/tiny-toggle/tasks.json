@@ -1,0 +1,35 @@
+{
+  "slug": "tiny-toggle",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Add a Toggle helper",
+      "layer": "domain",
+      "deps": ["T2"],
+      "acs": ["AC-01"],
+      "dod": "Toggle(b) returns the inverse of b and has a unit test.",
+      "files_hint": ["internal/toggle/toggle.go", "internal/toggle/toggle_test.go"],
+      "file": "docs/features/tiny-toggle/tasks/add-toggle.md"
+    },
+    {
+      "id": "T2",
+      "title": "Add a Toggle registry",
+      "layer": "domain",
+      "deps": ["T1"],
+      "acs": ["AC-01"],
+      "dod": "The registry lists the toggle helper.",
+      "files_hint": ["internal/toggle/registry.go"],
+      "file": "docs/features/tiny-toggle/tasks/add-registry.md"
+    },
+    {
+      "id": "T3",
+      "title": "Add a Toggle docs page",
+      "layer": "domain",
+      "deps": ["T9"],
+      "acs": ["AC-01"],
+      "dod": "The docs page documents the toggle.",
+      "files_hint": ["docs/toggle.md"],
+      "file": "docs/features/tiny-toggle/tasks/add-docs.md"
+    }
+  ]
+}
